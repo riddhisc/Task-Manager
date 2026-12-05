@@ -1,21 +1,28 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { Provider } from 'react-redux';
 import './index.css';
-import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
-import store from './redux/store';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
+import { ToastProvider } from './context/ToastContext.jsx';
+import { ConfirmProvider } from './context/ConfirmContext.jsx';
+import { AuthProvider } from './context/AuthContext.jsx';
 
-
-ReactDOM.createRoot(document.getElementById('root')).render(
-
+createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <Provider store ={store}>
-    <BrowserRouter> 
-      <App />
-    </BrowserRouter> 
-    </Provider>
+    <ErrorBoundary>
+    <BrowserRouter>
+      <ThemeProvider>
+        <ToastProvider>
+          <ConfirmProvider>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </ConfirmProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
-  
 );

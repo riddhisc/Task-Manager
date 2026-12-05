@@ -1,231 +1,139 @@
-import React from "react";
-import {
-  MdAdminPanelSettings,
-  MdKeyboardArrowDown,
-  MdKeyboardArrowUp,
-  MdKeyboardDoubleArrowUp,
-} from "react-icons/md";
-//import { LuClipboardEdit } from "react-icons/lu";
-import { MdEdit } from "react-icons/md";
-import { FaNewspaper, FaUsers } from "react-icons/fa";
-import { FaArrowsToDot } from "react-icons/fa6";
-import moment from "moment";
-import { summary } from "../assets/data";
-import clsx from "clsx";
-import  { Chart } from "../components/Chart";
-import { BGS, PRIOTITYSTYELS, TASK_TYPE, getInitials } from "../utils";
-import UserInfo from "../components/UserInfo";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, AlertTriangle, CalendarClock, CheckCircle2, ListChecks, Loader, Plus, Target } from 'lucide-react';
+import { Button, Card, CardHeader, EmptyState } from '../components/ui/index.js';
+import { StatCard, StatCardSkeleton } from '../components/dashboard/StatCard.jsx';
+import { ChartSkeleton, CompletedArea, PriorityDonut, StatusBars } from '../components/dashboard/Charts.jsx';
+import ProgressRing from '../components/dashboard/ProgressRing.jsx';
+import TodayFocus from '../components/dashboard/TodayFocus.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useTasks } from '../context/TaskContext.jsx';
+import { api } from '../lib/api.js';
+import { useNow } from '../lib/hooks.js';
+import { eveningToday } from '../lib/quickAdd.js';
+import { todaySections } from '../lib/taskUtils.js';
+import { formatLongDate, greetingFor, weekdayOfKey } from '../lib/time.js';
 
-const TaskTable = ({ tasks }) => {
-  const ICONS = {
-    high: <MdKeyboardDoubleArrowUp />,
-    medium: <MdKeyboardArrowUp />,
-    low: <MdKeyboardArrowDown />,
-  };
+export default function Dashboard() {
+  const { user } = useAuth();
+  const { tasks, loading: tasksLoading, tz, setStatus, openEdit, openCreate } = useTasks();
+  const now = useNow(60000);
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
-  const TableHeader = () => (
-    <thead className='border-b border-gray-300 '>
-      <tr className='text-black text-left'>
-        <th className='py-2'>Task Title</th>
-        <th className='py-2'>Priority</th>
-        <th className='py-2'>Team</th>
-        <th className='py-2 hidden md:block'>Created At</th>
-      </tr>
-    </thead>
-  );
+  const loadStats = useCallback(async (silent = false) => {
+    if (!silent) { setLoading(true); setError(''); }
+    try { setStats(await api.get('/stats')); setError(''); }
+    catch (e) { if (!silent) setError(e.message); }
+    finally { setLoading(false); }
+  }, []);
 
-  const TableRow = ({ task }) => (
-    <tr className='border-b border-gray-300 text-gray-600 hover:bg-gray-300/10'>
-      <td className='py-2'>
-        <div className='flex items-center gap-2'>
-          <div
-            className={clsx("w-4 h-4 rounded-full", TASK_TYPE[task.stage])}
-          />
+  useEffect(() => { loadStats(); }, [loadStats]);
 
-          <p className='text-base text-black'>{task.title}</p>
+  // Keep the numbers in step with what the user does: any change to the task list re-reads /stats.
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) { mounted.current = true; return undefined; }
+    if (tasksLoading) return undefined;
+    const t = setTimeout(() => loadStats(true), 400);
+    return () => clearTimeout(t);
+  }, [tasks, tasksLoading, loadStats]);
+
+  const sections = useMemo(() => todaySections(tasks, tz, now), [tasks, tz, now]);
+  const focus = useMemo(() => sections.flatMap((s) => s.tasks), [sections]);
+  const todayTasks = sections.find((s) => s.key === 'today')?.tasks || [];
+  const todayDone = todayTasks.filter((t) => t.status === 'done').length;
+
+  const onToggle = useCallback((t) => setStatus(t, t.status === 'done' ? 'todo' : 'done'), [setStatus]);
+  const onAdd = useCallback(() => openCreate({ due_at: eveningToday(tz) }), [openCreate, tz]);
+
+  const firstName = (user?.name || '').trim().split(/\s+/)[0];
+
+  const priorityData = stats ? [
+    { key: 'high', name: 'High', value: stats.by_priority.high },
+    { key: 'medium', name: 'Medium', value: stats.by_priority.medium },
+    { key: 'low', name: 'Low', value: stats.by_priority.low },
+  ] : [];
+  const statusData = stats ? [
+    { key: 'todo', name: 'To Do', value: stats.todo },
+    { key: 'in_progress', name: 'In Progress', value: stats.in_progress },
+    { key: 'done', name: 'Done', value: stats.completed },
+  ] : [];
+  const dailyData = stats ? stats.completed_last_7_days.map((d, i, arr) => ({
+    ...d, label: i === arr.length - 1 ? 'Today' : weekdayOfKey(d.date),
+  })) : [];
+  const weekTotal = dailyData.reduce((n, d) => n + d.count, 0);
+
+  const CARDS = stats ? [
+    { to: '/tasks', label: 'Total Tasks', value: stats.total, icon: ListChecks, gradient: 'from-indigo-600 to-violet-600', hint: 'View all tasks' },
+    { to: '/completed', label: 'Completed', value: stats.completed, icon: CheckCircle2, gradient: 'from-emerald-500 to-teal-600', hint: 'View completed' },
+    { to: '/in-progress', label: 'In Progress', value: stats.in_progress, icon: Loader, gradient: 'from-amber-500 to-orange-600', hint: 'View in progress' },
+    { to: '/tasks?view=overdue', label: 'Overdue', value: stats.overdue, icon: AlertTriangle, gradient: 'from-rose-500 to-red-600', hint: 'View overdue' },
+    { to: '/today', label: 'Due Today', value: stats.due_today, icon: CalendarClock, gradient: 'from-sky-500 to-indigo-600', hint: 'View today' },
+  ] : [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+            {greetingFor(tz, now)}, <span className="text-brand">{firstName}</span>
+          </h1>
+          <p data-testid="today-date" className="mt-1 text-sm font-medium text-muted">{formatLongDate(now, tz)}</p>
         </div>
-      </td>
+        <Button onClick={onAdd}><Plus className="h-4 w-4" /> New task</Button>
+      </div>
 
-      <td className='py-2'>
-        <div className='flex gap-1 items-center'>
-          <span className={clsx("text-lg", PRIOTITYSTYELS[task.priority])}>
-            {ICONS[task.priority]}
-          </span>
-          <span className='capitalize'>{task.priority}</span>
-        </div>
-      </td>
+      {error ? (
+        <Card><EmptyState icon={AlertCircle} title="Could not load your statistics" description={error} action={<Button onClick={() => loadStats()}>Try again</Button>} /></Card>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-5">
+            {loading || !stats
+              ? Array.from({ length: 5 }, (_, i) => <StatCardSkeleton key={i} />)
+              : CARDS.map((c) => <StatCard key={c.label} {...c} />)}
+          </div>
 
-      <td className='py-2'>
-        <div className='flex'>
-          {task.team.map((m, index) => (
-            <div
-              key={index}
-              className={clsx(
-                "w-7 h-7 rounded-full text-white flex items-center justify-center text-sm -mr-1",
-                BGS[index % BGS.length]
-              )}
-            >
-              <UserInfo user={m} />
+          <div className="grid gap-6 xl:grid-cols-3">
+            <div className="space-y-6 xl:col-span-2">
+              <Card>
+                <CardHeader title="Completed per day" subtitle={stats ? `${weekTotal} task${weekTotal === 1 ? '' : 's'} completed in the last 7 days` : 'Last 7 days'} />
+                {loading || !stats ? <ChartSkeleton height="h-60" /> : weekTotal === 0 ? (
+                  <EmptyState icon={Target} title="No completions yet this week" description="Tick off a task and your progress will appear here." className="!py-10" />
+                ) : <CompletedArea data={dailyData} />}
+              </Card>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                <Card>
+                  <CardHeader title="Tasks by priority" />
+                  {loading || !stats ? <ChartSkeleton /> : stats.total === 0 ? (
+                    <EmptyState icon={ListChecks} title="No tasks yet" description="Create a task to see the breakdown." className="!py-8"
+                      action={<Button size="sm" onClick={() => openCreate(null)}><Plus className="h-4 w-4" /> New task</Button>} />
+                  ) : <PriorityDonut data={priorityData} total={stats.total} />}
+                </Card>
+                <Card>
+                  <CardHeader title="Tasks by status" />
+                  {loading || !stats ? <ChartSkeleton /> : stats.total === 0 ? (
+                    <EmptyState icon={ListChecks} title="No tasks yet" description="Statuses will show up here." className="!py-8" />
+                  ) : <StatusBars data={statusData} />}
+                </Card>
+              </div>
             </div>
-          ))}
-        </div>
-      </td>
-      <td className='py-2 hidden md:block'>
-        <span className='text-base text-gray-600'>
-          {moment(task?.date).fromNow()}
-        </span>
-      </td>
-    </tr>
-  );
-  return (
-    <>
-      <div className='w-full md:w-2/3 bg-white px-2 md:px-4 pt-4 pb-4 shadow-md rounded'>
-        <table className='w-full'>
-          <TableHeader />
-          <tbody>
-            {tasks?.map((task, id) => (
-              <TableRow key={id} task={task} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
-};
 
-const UserTable = ({ users }) => {
-  const TableHeader = () => (
-    <thead className='border-b border-gray-300 '>
-      <tr className='text-black  text-left'>
-        <th className='py-2'>Full Name</th>
-        <th className='py-2'>Status</th>
-        <th className='py-2'>Created At</th>
-      </tr>
-    </thead>
-  );
-
-  const TableRow = ({ user }) => (
-    <tr className='border-b border-gray-200  text-gray-600 hover:bg-gray-400/10'>
-      <td className='py-2'>
-        <div className='flex items-center gap-3'>
-          <div className='w-9 h-9 rounded-full text-white flex items-center justify-center text-sm bg-violet-700'>
-            <span className='text-center'>{getInitials(user?.name)}</span>
+            <div className="space-y-6">
+              <Card>
+                <CardHeader title="Today's progress" />
+                {tasksLoading ? <div className="h-32 animate-pulse rounded-xl bg-line/60" aria-busy="true" /> : <ProgressRing done={todayDone} total={todayTasks.length} />}
+              </Card>
+              <Card>
+                <CardHeader title="Today's Focus" subtitle="Due today, plus anything overdue" action={<Link to="/today" className="text-sm font-bold text-primary hover:underline">Open Today</Link>} />
+                <TodayFocus tasks={focus} loading={tasksLoading} tz={tz} now={now} onToggle={onToggle} onEdit={openEdit} onAdd={onAdd} />
+              </Card>
+            </div>
           </div>
-
-          <div>
-            <p> {user.name}</p>
-            <span className='text-xs text-black'>{user?.role}</span>
-          </div>
-        </div>
-      </td>
-
-      <td>
-        <p
-          className={clsx(
-            "w-fit px-3 py-1 rounded-full text-sm",
-            user?.isActive ? "bg-blue-200" : "bg-yellow-100"
-          )}
-        >
-          {user?.isActive ? "Active" : "Disabled"}
-        </p>
-      </td>
-      <td className='py-2 text-sm'>{moment(user?.createdAt).fromNow()}</td>
-    </tr>
-  );
-
-  return (
-    <div className='w-full md:w-1/3 bg-white h-fit px-2 md:px-6 py-4 shadow-md rounded'>
-      <table className='w-full mb-5'>
-        <TableHeader />
-        <tbody>
-          {users?.map((user, index) => (
-            <TableRow key={index + user?._id} user={user} />
-          ))}
-        </tbody>
-      </table>
+        </>
+      )}
     </div>
   );
-};
-const Dashboard = () => {
-  const totals = summary.tasks;
-
-  const stats = [
-    {
-      _id: "1",
-      label: "TOTAL TASK",
-      total: summary?.totalTasks || 0,
-      icon: <FaNewspaper />,
-      bg: "bg-[#1d4ed8]",
-    },
-    {
-      _id: "2",
-      label: "COMPLTED TASK",
-      total: totals["completed"] || 0,
-      icon: <MdAdminPanelSettings />,
-      bg: "bg-[#0f766e]",
-    },
-    {
-      _id: "3",
-      label: "TASK IN PROGRESS ",
-      total: totals["in progress"] || 0,
-      icon: <MdEdit />,
-      bg: "bg-[#f59e0b]",
-    },
-    {
-      _id: "4",
-      label: "TODOS",
-      total: totals["todo"],
-      icon: <FaArrowsToDot />,
-      bg: "bg-[#be185d]" || 0,
-    },
-  ];
-
-  const Card = ({ label, count, bg, icon }) => {
-    return (
-      <div className='w-full h-32 bg-white p-5 shadow-md rounded-md flex items-center justify-between'>
-        <div className='h-full flex flex-1 flex-col justify-between'>
-          <p className='text-base text-gray-600'>{label}</p>
-          <span className='text-2xl font-semibold'>{count}</span>
-          <span className='text-sm text-gray-400'>{"110 last month"}</span>
-        </div>
-
-        <div
-          className={clsx(
-            "w-10 h-10 rounded-full flex items-center justify-center text-white",
-            bg
-          )}
-        >
-          {icon}
-        </div>
-      </div>
-    );
-  };
-  return (
-    <div className='h-full py-4'>
-      <div className='grid grid-cols-1 md:grid-cols-4 gap-5'>
-        {stats.map(({ icon, bg, label, total }, index) => (
-          <Card key={index} icon={icon} bg={bg} label={label} count={total} />
-        ))}
-      </div>
-
-      <div className='w-full bg-white my-16 p-4 rounded shadow-sm'>
-        <h4 className='text-xl text-gray-600 font-semibold'>
-          Chart by Priority
-        </h4>
-        <Chart />
-      </div>
-
-      <div className='w-full flex flex-col md:flex-row gap-4 2xl:gap-10 py-8'>
-        {/* /left */}
-
-        <TaskTable tasks={summary.last10Task} />
-
-        {/* /right */}
-
-        <UserTable users={summary.users} />
-      </div>
-    </div>
-  );
-};
-
-export default Dashboard;
+}

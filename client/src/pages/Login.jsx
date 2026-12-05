@@ -1,103 +1,97 @@
-import React, { useEffect } from 'react'
-import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
-import Textbox from "../components/Textbox";
-import Button from "../components/Button";
-import { useSelector } from 'react-redux';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, Eye, EyeOff, Info, Lock, Mail, Sparkles } from 'lucide-react';
+import AuthShell from '../components/layout/AuthShell.jsx';
+import { Button, Input } from '../components/ui/index.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { EMAIL_RE } from '../lib/validation.js';
 
-const Login = () => {
-  const {user} = useSelector((state)=> state.auth);
-  const {
-    register, handleSubmit,formState:{ errors },
-  } = useForm();
+export default function Login() {
+  const { login, sessionExpired } = useAuth();
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const navigate = useNavigate();
+  const set = (k) => (e) => {
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+    setErrors((er) => ({ ...er, [k]: undefined }));
+    setServerError('');
+  };
 
-  const submitHandler = async (data)=> {
-    console.log("submit")
-  }
+  const validate = () => {
+    const er = {};
+    if (!form.email.trim()) er.email = 'Enter your email address';
+    else if (!EMAIL_RE.test(form.email.trim())) er.email = 'Enter a valid email address';
+    if (!form.password) er.password = 'Enter your password';
+    setErrors(er);
+    return Object.keys(er).length === 0;
+  };
 
-  console.log(user);
-  useEffect(() => {
-    user && navigate("/dashboard");
-  }, [user]);
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    if (loading || !validate()) return;
+    setLoading(true);
+    setServerError('');
+    try {
+      await login(form.email.trim(), form.password);
+      // PublicOnlyRoute redirects once the user is set
+    } catch (err) {
+      setServerError(err.message);
+      setLoading(false);
+    }
+  };
 
   return (
-    <div className='w-full min-h-screen flex items-center justify-center flex-col lg:flex-row bg-[#f3f4f6]'>
-      <div className='w-full md:w-auto flex gap-0 md:gap-40 flex-col md:flex-row items-center justify-center'>
-        {/* left side */}
+    <AuthShell
+      title="Welcome back"
+      subtitle="Log in to pick up where you left off."
+      footer={<>New to TaskMe? <Link to="/signup" className="font-bold text-primary hover:underline">Create an account</Link></>}
+    >
+      <form onSubmit={onSubmit} noValidate className="space-y-5">
+        {sessionExpired && !serverError && (
+          <div role="status" className="flex items-start gap-3 rounded-xl border border-info/40 bg-info/10 p-3.5 text-sm font-medium text-ink">
+            <Info aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-info" />
+            Your session expired. Please log in again.
+          </div>
+        )}
+        {serverError && (
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger/10 p-3.5 text-sm font-medium text-ink">
+            <AlertCircle aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-danger" />
+            {serverError}
+          </div>
+        )}
 
-        <div className='h-full w-full lg:w-2/3 flex  flex-col items-center justify-center'>
-          <div className='w-full md:max-w-lg 2xl:max-w-3xl flex flex-col items-center justify-center gap-5 md:gap-y-10 2xl:-mt-20'>
-            <span className='flex gap-1 py-1 px-3 border rounded-full text-sm md:text-base bordergray-300 text-gray-600'>
-              Manage all your task in one place!
-            </span>
-            <p className='flex flex-col gap-0 md:gap-4 text-4xl md:text-6xl 2xl:text-7xl font-black text-center text-blue-700'>
-              <span>Cloud-Based</span>
-              <span>Task Manager</span>
-            </p>
+        <Input
+          label="Email" type="email" autoComplete="email" icon={Mail} placeholder="you@example.com"
+          value={form.email} onChange={set('email')} error={errors.email} autoFocus
+        />
+        <Input
+          label="Password" type={showPw ? 'text' : 'password'} autoComplete="current-password" icon={Lock}
+          placeholder="Your password" value={form.password} onChange={set('password')} error={errors.password}
+          rightSlot={
+            <button
+              type="button" onClick={() => setShowPw((s) => !s)}
+              aria-label={showPw ? 'Hide password' : 'Show password'}
+              className="rounded-lg p-2 text-muted transition-colors hover:text-primary"
+            >
+              {showPw ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+            </button>
+          }
+        />
 
-            <div className='cell'>
-              <div className='circle rotate-in-up-left'></div>
-            </div>
+        <Button type="submit" size="lg" loading={loading} className="w-full">
+          {loading ? 'Logging in…' : 'Log in'}
+        </Button>
 
-          </div >
-        </div>
-
-        {/* right side */} 
-        <div className='w-full md:w-1/3 p-4 md:p-1 flex flex-col justify-center items-center'>
-          <form 
-            onSubmit={handleSubmit(submitHandler)}
-            className = 'form-cointainer w-full md:w-[400px] flex flex-col gap-y-8 bg-white px-10 pt-14 pb-14'>
-
-              <div className=''>
-                <p className = 'text-blue-600 text-3xl font-bold text-center'>
-                  Welcome back!
-                </p>
-                <p className='text-center text-base text-gray-700'>
-                  Keep all your credential safe.
-                </p>
-              </div>
-
-              <div className='flex flex-col gap-y-5'>
-                <Textbox 
-                  placeholder='email@example.com'
-                  type='email'
-                  name='email'
-                  label='Email Address'
-                  className='w-full rounded-full'
-                  register={register("email", {required: "Email Address is required!",})}
-
-                  error ={errors.email ? errors.email.message : ""}
-                  />
-
-                <Textbox 
-                  placeholder='Your password'
-                  type='password'
-                  name='password'
-                  label='Password'
-                  className='w-full rounded-full'
-                  register={register("password", {required: "Password is required!",})}
-
-                  error ={errors.password ? errors.password.message : ""}
-                  />
-
-                  <span className='text-sm tect-gray-500 hover:text-blue-600 hover:underline cursor-pointer'>
-                    Forget Password?
-                  </span>
-
-                  <Button 
-                    type= 'submit'
-                    label='Submit'
-                    className='w-full h-10 bg-blue-700 text-white rounded-full'/>  
-              </div>
-          </form>
-
-        </div>
-      </div>
-    </div>
-  )
+        <Button
+          type="button" variant="secondary" size="md" className="w-full"
+          onClick={() => { setForm({ email: 'demo@taskme.com', password: 'demo1234' }); setErrors({}); setServerError(''); }}
+        >
+          <Sparkles aria-hidden className="h-4 w-4 text-primary" /> Fill in demo account
+        </Button>
+      </form>
+    </AuthShell>
+  );
 }
-
-export default Login
-
