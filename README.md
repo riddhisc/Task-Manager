@@ -1,124 +1,515 @@
-# QR Toolkit
+<div align="center">
 
-A private, offline-capable toolkit for QR codes and text in images. It runs entirely in your browser: no backend, no accounts, no tracking, no build step.
+# TaskMe
 
-**Live app:** https://riddhisc.github.io/QR-Code-Scanner/
+**A personal daily task manager with a dashboard, Kanban board, natural-language quick add, repeating tasks, in-app notifications and email reminders.**
 
-## Why this exists
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?logo=sqlite&logoColor=white)
 
-Most QR scanners only print the contents of a code. This one explains what a code contains, warns you about scam signs before you act, and handles the other jobs people have with QR codes and images: creating codes, extracting text, and moving small files between devices with no internet.
+</div>
+
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [How it works](#how-it-works)
+- [Getting started (Windows)](#getting-started-windows)
+- [Email reminders with Gmail](#email-reminders-with-gmail)
+- [Configuration](#configuration)
+- [Scripts](#scripts)
+- [Reminders, overdue alerts and the daily summary](#reminders-overdue-alerts-and-the-daily-summary)
+- [API reference](#api-reference)
+- [Data model](#data-model)
+- [Project structure](#project-structure)
+- [Security](#security)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Live demo on Render](#live-demo-on-render)
+- [Troubleshooting](#troubleshooting)
+- [Known limitations and ideas](#known-limitations-and-ideas)
+
+---
+
+## Overview
+
+TaskMe is a full-stack task manager built to be run by one person on their own computer or a small server. There is nothing to install besides Node.js: the database is a single SQLite file, and email is optional. It still supports several user accounts, with every task, notification and statistic scoped to the signed-in user.
+
+It combines the views people actually use day to day (Today, Upcoming, Kanban, Trash), a dashboard with live charts, and a scheduler that sends reminder emails, overdue alerts and a daily summary at the right time in each user's own timezone.
+
+## Live demo
+
+> **Demo:** <https://YOUR-APP-NAME.onrender.com> (replace with your link after deploying; see [Live demo on Render](#live-demo-on-render))
+>
+> Log in with **demo@taskme.com** / **demo1234**. The first load after a quiet period can take up to a minute while the free server wakes up. It is a shared sandbox: the sample data resets when the server restarts, and real email is turned off.
+
+<!--
+SCREENSHOTS: add images to docs/screenshots/ and remove the comment markers around this block.
+
+## Screenshots
+
+| Dashboard | Kanban board |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Kanban board](docs/screenshots/kanban.png) |
+
+| Today (quick add) | Dark mode |
+| --- | --- |
+| ![Today](docs/screenshots/today.png) | ![Dark mode](docs/screenshots/dark-mode.png) |
+-->
 
 ## Features
 
-### Scan
-- Scan with the **camera** (switch between cameras, torch where supported), from a **screen** (desktop), or from an **image** (upload, drag and drop, or paste with Ctrl+V).
-- Every result is identified and shown with safe next steps:
+### Tasks
+- **Full task form:** title, description, status (To Do / In Progress / Done), priority (High / Medium / Low), category (free text with suggestions from your existing categories), due date and time, reminder, and repeat.
+- **Reminder presets:** At due time, 30 minutes before, 1 hour before, 1 day before. The reminder follows the due time if you change it.
+- **Repeating tasks:** daily, weekdays (Monday to Friday) or weekly. Completing a task creates the next occurrence with a fresh reminder. Completing a long-overdue repeating task rolls the next one forward into the future.
+- **Friendly dates:** "Today 6:00 PM", "Tomorrow", "Overdue by 2 days". Overdue tasks are highlighted in red; done tasks are struck through and muted.
+- **Trash:** deleting moves a task to Trash. Restore it, delete it permanently, or empty the Trash, each with a confirmation.
 
-| Content | What you get |
-|---|---|
-| Link | Domain shown clearly, scam-sign checks, open in a new tab |
-| UPI payment | Payee name, UPI ID, amount and note shown before you pay |
-| Wi-Fi | Network, security type and password, with a copy button |
-| Contact (vCard) | Name, phone, email, organisation, save as `.vcf` |
-| Calendar event | Save as `.ics` |
-| Location | Open in maps |
-| Email, phone, SMS | Open in the matching app |
-| Secret (encrypted) | Decrypt with the passphrase |
-| Anything else | Plain text with copy and share |
+### Views
+| View | What it shows |
+| --- | --- |
+| **Dashboard** | Stat cards, charts, today's focus list and a progress ring |
+| **Today** | Everything due today, plus overdue tasks from earlier days |
+| **Upcoming** | Open tasks grouped into Tomorrow, This week and Later |
+| **All Tasks** | Every task, sortable by due date, priority or creation time |
+| **To Do / In Progress / Completed** | Tasks filtered by status |
+| **Kanban Board** | Three columns with drag and drop between and within columns; order and status are saved |
+| **Trash** | Deleted tasks |
+| **Notifications** | Full list of in-app notifications with read / unread |
 
-- **Link safety checks** flag: link shorteners that hide the destination, lookalike (punycode) domains, raw IP addresses, unencrypted `http`, text before `@` that disguises the real site, domain endings often used in scams, and unusually many subdomains. These are warning signs, not a guarantee. Always check the address yourself.
-- Uploading an image also extracts any **text** in it. If the image has no QR code, you are taken straight to the Text tab.
+### Quick add
+Type a sentence and TaskMe understands it, showing a preview of what it parsed before you press Enter:
 
-### Create
-Generate codes for a link or text, Wi-Fi, a UPI payment, a contact, or an **encrypted secret message**. Pick a colour and download as SVG or PNG.
-
-### Text (OCR)
-- Upload, drop or paste an image and get the full text in an editable box, with copy and `.txt` download.
-- See **every word and every letter**, with its position on the image and a confidence score. Green is reliable, amber is uncertain, red means double-check.
-- Languages: English, Hindi, English + Hindi, Marathi.
-- An optional **Enhance contrast** step (grayscale and contrast boost) often improves results on photos of paper and screenshots.
-- Large images are scaled to 2,000 px on the long side, and at most 2,500 letter or word boxes are drawn.
-
-### Transfer (QR Drop)
-Send text or a file (up to 150 KB) to another device as an animated stream of QR codes, with no internet, Bluetooth or cable. The receiver opens the **Scan** tab and points the camera at the sender's screen. Data is compressed, split into frames, and the stream loops so a missed frame is picked up on the next pass. A progress bar shows how many frames have arrived.
-
-### Secret QR
-Messages are encrypted with **AES-GCM**, using a key derived from your passphrase with **PBKDF2 (SHA-256, 250,000 iterations)** and a random salt and IV. Anyone can scan the code, but only someone with the passphrase can read it. There is no recovery if you forget the passphrase.
-
-### History
-Your last 100 scans are kept in your browser only, and can be exported to CSV or cleared at any time.
-
-### Installable and offline
-It is a Progressive Web App. Install it from the browser, and it keeps working without internet after the first visit. The text engine downloads its language data the first time you use a language, and caches it.
-
-## Privacy
-
-- Images, camera frames, scanned content and history never leave your device.
-- No analytics, cookies or accounts.
-- The only network requests are to load the page itself, three open-source libraries and the Inter font from public CDNs, and the OCR language data on first use.
-
-## Run it locally
-
-No install is needed. From the project folder:
-
-```bash
-python -m http.server 5500
+```
+Pay electricity bill tomorrow 6pm high priority #bills
+Standup every weekday 9am
+Water plants weekly
 ```
 
-Then open http://localhost:5500. Camera access works on `localhost` and on any HTTPS site.
+It extracts the date and time (using `chrono-node`), the priority (`high priority`, `priority low`, `urgent`, `!high`), a category (`#tag`) and a repeat rule (`daily`, `every weekday`, `weekly`). A date without a time defaults to 6 PM.
 
-## Deploy
+### Search and filters
+- Live, debounced search over title and description from the top bar.
+- Filter by status, priority, category and due-date range on list pages.
 
-The repo includes a GitHub Actions workflow (`.github/workflows/static.yml`) that publishes the site to GitHub Pages on every push to `master`. In the repository settings, under **Pages**, set the source to **GitHub Actions**.
+### Dashboard
+- Five clickable stat cards: Total, Completed, In Progress, Overdue, Due Today. Each opens the matching page (Overdue opens the overdue-only view).
+- Three charts (Recharts): tasks by priority (donut), tasks completed per day for the last 7 days (area chart) and tasks by status (bars).
+- **Today's Focus:** today's and overdue tasks with quick-complete checkboxes, and a progress ring ("2 of 3 tasks done today").
+- Numbers come from the API and refresh as you work.
+
+### Notifications and email
+- A bell in the top bar with an unread count, a dropdown with relative times ("5 min ago"), mark as read, mark all as read, and a click-through to the task. It polls every 30 seconds and shows a toast when something new arrives.
+- Branded, responsive HTML emails (with plain-text versions): task reminder, overdue alert and daily summary grouped by priority.
+- Settings include a **Send test email** button that sends a real message and explains what to fix if it cannot.
+
+### Settings
+- Profile (name, read-only email, avatar), change password.
+- Timezone (default `Asia/Kolkata`) and light / dark theme, saved to your account.
+- Email reminders on/off, daily summary on/off and its time.
+
+### Design and accessibility
+- Indigo-to-violet design system with light and dark themes, fully responsive (the sidebar becomes a drawer on mobile).
+- Loading skeletons, friendly empty states, optimistic updates with automatic rollback on errors, toasts and confirmation dialogs.
+- Keyboard support: skip link, arrow-key navigation in menus, focus trapping and restoring in dialogs, labelled form controls, and a React error boundary so one broken screen never blanks the app.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 18, Vite, Tailwind CSS, React Router, Recharts, lucide-react, `@dnd-kit`, `chrono-node` |
+| Backend | Node.js, Express |
+| Database | SQLite via `better-sqlite3` (a single file, no server to install) |
+| Auth | bcrypt password hashing, JWT (7-day expiry) |
+| Email and jobs | `nodemailer` (SMTP), `node-cron` (runs every minute inside the server) |
+| Hardening | `helmet`, `express-rate-limit`, CORS allow-list, input sanitising |
+
+## How it works
+
+```
+┌──────────────────────────┐        HTTPS / JSON         ┌──────────────────────────────────────┐
+│  React app (Vite build)  │  ───────────────────────▶   │  Express API                         │
+│                          │   Authorization: Bearer JWT │   routes: auth, tasks, stats,        │
+│  one in-memory task      │  ◀───────────────────────   │           notifications, user        │
+│  store, optimistic UI    │                             │   services: email, scheduler, ...    │
+└──────────────────────────┘                             │          │                           │
+                                                         │          ▼                           │
+                                                         │   SQLite file (taskme.db)            │
+                                                         │          ▲                           │
+                                                         │   node-cron, every minute ───────────┼──▶ SMTP (Gmail)
+                                                         └──────────────────────────────────────┘
+```
+
+- In development the Vite dev server (port 5173) proxies `/api` to the Express server (port 5000). In production the Express server also serves the built web app, so there is **one process and one address**.
+- The client loads the user's tasks once and derives every page from that single store, so a change made anywhere appears everywhere instantly. The server stays the source of truth: after risky operations the client re-syncs.
+- All times are stored as UTC. "Today" and daily summaries are calculated in each user's own timezone.
+
+---
+
+## Getting started (Windows)
+
+### 1. Install Node.js
+Download the **LTS** version from <https://nodejs.org> (Node 20 or newer; 22 or 24 recommended), run the installer, then open a **new** Command Prompt and check:
+
+```
+node -v
+npm -v
+```
+
+> TaskMe uses two packages with native code (`better-sqlite3`, `bcrypt`). They ship ready-made Windows binaries for current LTS versions of Node. If you see "No prebuilt binaries found" see [Troubleshooting](#troubleshooting).
+
+### 2. Get the code and install
+Use a folder **outside OneDrive** (for example `C:\Projects`), because OneDrive tries to sync the thousands of files that `npm install` creates.
+
+```
+git clone https://github.com/riddhisc/Task-Manager.git C:\Projects\Task-Manager
+cd /d C:\Projects\Task-Manager
+npm run install:all
+```
+
+### 3. Create your settings file
+
+```
+copy server\.env.example server\.env
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+notepad server\.env
+```
+
+Paste the long random line after `JWT_SECRET=`. For email, either fill in the Gmail lines (see the next section) or leave `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM` empty: TaskMe then still works, creates in-app notifications, and prints the emails it would have sent in the console.
+
+### 4. (Optional) Add demo data
+
+```
+npm run seed
+```
+
+Creates `demo@taskme.com` / `demo1234` with about 12 sample tasks (overdue, due today and upcoming). Running it again resets the demo user. Do not use the demo account on a server that other people can reach.
+
+### 5. Run it
+
+**Development** (two processes with hot reload):
+
+```
+npm run dev
+```
+
+Open <http://localhost:5173>. The API runs on <http://localhost:5000>.
+
+**Single-process mode** (what you would leave running all day, or deploy):
+
+```
+npm run build
+npm start
+```
+
+Open <http://localhost:5000>. In this mode set `CLIENT_URL=http://localhost:5000` in `server\.env` so links in emails open the right address.
+
+Stop either with `Ctrl + C`. Your data lives in `server\taskme.db`: back that file up.
+
+---
+
+## Email reminders with Gmail
+
+Gmail does not accept your normal password for apps. You need an **App Password**, which requires 2-Step Verification.
+
+1. Open <https://myaccount.google.com/security> and turn on **2-Step Verification**.
+2. Open <https://myaccount.google.com/apppasswords>, name it `TaskMe` and click **Create**. (If you cannot find the page, search for "App passwords" in your Google Account.)
+3. Copy the **16-character password** (you only see it once; spaces do not matter).
+4. Put it in `server\.env`:
+
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=yourname@gmail.com
+SMTP_PASS=abcdefghijklmnop
+EMAIL_FROM=TaskMe <yourname@gmail.com>
+```
+
+5. Restart the server. The console should say `Email enabled: smtp.gmail.com:587` and `Email: SMTP login verified.`
+6. In the app: **Settings → Notifications → Send test email**.
+
+> If "App passwords" is missing, 2-Step Verification is off, your account only uses security keys or Advanced Protection, or a work/school administrator disabled it. Example values copied from `.env.example` are treated as "not configured", so a half-filled file never causes failed logins.
+
+---
+
+## Configuration
+
+All settings live in `server/.env` (copy from `server/.env.example`).
+
+| Variable | Meaning | Default / example |
+| --- | --- | --- |
+| `PORT` | Port the server listens on | `5000` |
+| `JWT_SECRET` | Secret that signs logins. **Required.** A missing one stops the server; a placeholder or short one prints a warning (an error when `NODE_ENV=production`) | long random string |
+| `CLIENT_URL` | Address of the web app (CORS allow-list and links in emails) | `http://localhost:5173` (dev) or `http://localhost:5000` |
+| `SMTP_HOST`, `SMTP_PORT` | Mail server | `smtp.gmail.com`, `587` |
+| `SMTP_USER`, `SMTP_PASS` | Mail login (Gmail: an App Password) | |
+| `EMAIL_FROM` | "From" address | `TaskMe <you@gmail.com>` |
+| `NODE_ENV` | `production` makes a weak `JWT_SECRET` a hard error and enables proxy trust | |
+| `DB_FILE` | Path of the SQLite file | `server/taskme.db` |
+| `TRUST_PROXY` | Number of reverse-proxy hops in front of the server | `1` in production |
+| `ALLOW_SIGNUP` | `false` turns off public sign-ups | enabled |
+| `DEMO_MODE` | `true` makes this a public showcase: the demo account is re-created on every start, real email and password changes are disabled, and each user is capped at 100 tasks | off |
+| `DISABLE_SCHEDULER` | `true` turns off the reminder scheduler | enabled |
+
+## Scripts
+
+| Command | Where | What it does |
+| --- | --- | --- |
+| `npm run install:all` | root | Installs root, server and client dependencies |
+| `npm run dev` | root | Starts the API and the Vite dev server together |
+| `npm run server` / `npm run client` | root | Starts only one of them |
+| `npm run build` | root | Installs dependencies and builds the web app into `client/dist` |
+| `npm start` | root | Starts the server (serves the built web app if `client/dist` exists) |
+| `npm run seed` | root | Creates the demo user and sample tasks |
+| `npm test` | root | HTTP API tests on a temporary database |
+| `npm run test:scheduler` | root | Scheduler, email and recurrence tests (no email is sent) |
+
+---
+
+## Reminders, overdue alerts and the daily summary
+
+A scheduler runs inside the server **every minute**, so the server must be running for emails to go out. After a restart it catches up immediately; items missed within the last 7 days are still delivered.
+
+| What | When it fires | Result |
+| --- | --- | --- |
+| **Task reminder** | `reminder_at` has passed and the task is not done or deleted | Email "Time to complete: *title*" and an in-app notification |
+| **Overdue alert** | `due_at` has passed and the task is still open (once per task) | Email "Overdue: *title*" and an in-app notification |
+| **Daily summary** | The user's chosen time, in the user's timezone, once per day | Email with today's and overdue tasks grouped by priority; skipped when empty |
+
+Design details:
+
+- **Never sent twice.** A reminder is marked as sent *before* the email goes out (and only if it was still unsent), so overlapping runs and restarts cannot duplicate it.
+- **Failures are retried.** If sending fails, the next minute tries again, up to 3 attempts. After that the in-app notification is still created and the error is logged. A mail problem never crashes the server.
+- **Email reminders off:** no email, but you still get the in-app notification.
+- **No back-to-back emails:** if a reminder email went out in the last 10 minutes (for example with "At due time"), the overdue alert waits.
+- **Editing re-arms alerts:** changing the reminder time lets it fire again; changing the due time lets the overdue alert fire again. Saving unchanged values does not.
+- **Repeating tasks:** the next occurrence starts with fresh reminder and overdue state.
+- **Daily summary window:** sent within an hour of the chosen time, so a server that was off at 08:00 does not send a stale "good morning" at 14:00.
+- **No SMTP configured:** the emails are logged as `DRY RUN` and notifications are still created.
+
+---
+
+## API reference
+
+All endpoints except auth and health require `Authorization: Bearer <token>`. Errors are JSON: `{ "error": "message" }`.
+
+### Auth
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/auth/signup` | Create an account (`name`, `email`, `password`, optional `timezone`) |
+| POST | `/api/auth/login` | Returns `{ token, user }` |
+| GET | `/api/auth/me` | Current user |
+
+### Tasks
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/tasks` | List tasks. Query: `view` (`today`, `upcoming`, `overdue`, `all`, `trash`), `status`, `priority`, `category`, `search`, `dueFrom`, `dueTo` |
+| POST | `/api/tasks` | Create |
+| PUT | `/api/tasks/:id` | Update (only the fields you send) |
+| PATCH | `/api/tasks/:id/status` | Change status; completing a repeating task creates the next occurrence |
+| PATCH | `/api/tasks/:id/reorder` | Move within or between Kanban columns (`position`, optional `status`) |
+| DELETE | `/api/tasks/:id` | Move to Trash |
+| POST | `/api/tasks/:id/restore` | Restore from Trash |
+| DELETE | `/api/tasks/:id/permanent` | Delete permanently (only from Trash) |
+
+### Stats, notifications, user
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/stats` | Totals, counts by status and priority, overdue, due today, completed per day for 7 days |
+| GET | `/api/notifications` | Newest first, with `unread_count` (`?unread=true` to filter) |
+| PATCH | `/api/notifications/:id/read` | Mark one as read |
+| PATCH | `/api/notifications/read-all` | Mark all as read |
+| GET / PUT | `/api/user/profile` | Read or update name, timezone, theme and notification settings |
+| PUT | `/api/user/password` | Change password (`current_password`, `new_password`) |
+| POST | `/api/user/test-email` | Send a real test email (503 if SMTP is not configured, 502 if sending fails) |
+| GET | `/api/health` | Health check |
+
+---
+
+## Data model
+
+**users** — `id`, `name`, `email` (unique), `password_hash`, `timezone` (default `Asia/Kolkata`), `email_reminders_enabled`, `daily_summary_enabled`, `daily_summary_time` (default `08:00`), `theme`, `created_at`, plus summary bookkeeping (`last_summary_date`, `summary_attempts`, `summary_attempt_day`).
+
+**tasks** — `id`, `user_id`, `title`, `description`, `status` (`todo` | `in_progress` | `done`), `priority` (`high` | `medium` | `low`), `category`, `due_at`, `reminder_at`, `repeat` (`none` | `daily` | `weekdays` | `weekly`), `position` (Kanban order), `completed_at`, `deleted_at` (set while in Trash), `created_at`, `updated_at`, plus alert bookkeeping (`reminder_sent`, `reminder_sent_at`, `reminder_attempts`, `overdue_sent`, `overdue_attempts`).
+
+**notifications** — `id`, `user_id`, `task_id`, `message`, `is_read`, `created_at`.
+
+The schema is created automatically and older databases are upgraded in place on start (new columns are added; data is kept).
+
+---
 
 ## Project structure
 
 ```
-index.html              Page structure and tabs
-style.css               Design tokens and styles (light and dark)
-app.js                  All app logic
-sw.js                   Service worker: fresh files first, offline fallback
-manifest.webmanifest    PWA manifest
-icon.svg                App icon
-.github/workflows/      GitHub Pages deployment
+Task-Manager/
+├── package.json              root scripts (dev, build, start, seed, test)
+├── deploy/                   optional server setup scripts (see Deployment)
+├── server/
+│   ├── .env.example          copy to .env
+│   ├── test.js               HTTP API tests
+│   ├── test-scheduler.js     scheduler / email / recurrence tests
+│   └── src/
+│       ├── index.js          starts the API, email status check and scheduler
+│       ├── app.js            Express app: helmet, CORS, rate limits, routes, static client
+│       ├── db.js             schema + automatic migrations
+│       ├── seed.js           demo data
+│       ├── routes/           auth, tasks, stats, notifications, user
+│       ├── services/         email, emailTemplates, scheduler, recurrence, rearm, notifications
+│       ├── middleware/       JWT auth
+│       └── utils/            validation, timezone helpers, security helpers
+└── client/
+    └── src/
+        ├── pages/            Dashboard, Today/Upcoming/All/status pages, Kanban, Trash,
+        │                     Notifications, Settings, Login, Signup
+        ├── components/       ui (design system), layout, tasks, dashboard, notifications, ErrorBoundary
+        ├── context/          auth, theme, toasts, confirm dialogs, tasks store, notifications
+        └── lib/              API client, date/time helpers, quick-add parser, task utilities
 ```
 
-## Built with
+---
 
-| Purpose | Library |
-|---|---|
-| QR detection | Native `BarcodeDetector` API, with [jsQR](https://github.com/cozmo/jsQR) 1.4.0 as a fallback |
-| QR generation | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 |
-| Text recognition | [Tesseract.js](https://github.com/naptha/tesseract.js) 5.1.1 |
-| Encryption | Web Crypto API (built into the browser) |
-| Compression | `CompressionStream` (built into the browser) |
-| Typeface | [Inter](https://rsms.me/inter/) |
+## Security
 
-## Design
+- Passwords are hashed with bcrypt. Logins use JWTs that expire after 7 days.
+- `helmet` security headers (including a Content-Security-Policy), CORS limited to `CLIENT_URL`, request bodies limited to 100 KB.
+- Rate limits per IP (kept in memory, reset on restart): 20 failed logins and 10 failed password changes per 15 minutes, 10 sign-ups per hour, 5 test emails per 10 minutes, 1000 API requests per 15 minutes.
+- Every field is validated; request bodies are stripped of control characters and prototype-pollution keys; all SQL uses prepared statements; every dynamic value in an email is HTML-escaped.
+- Every task, notification and statistic query is scoped to the signed-in user.
+- Keep `server/.env` private. It is excluded by `.gitignore`; never commit it.
 
-A neutral grayscale palette with one accent colour, an 8 px spacing grid, and WCAG 2.2 AA contrast in both light and dark mode. Buttons and fields are at least 44 px tall on touch screens. It follows your system light or dark setting and respects reduced-motion preferences.
+## Testing
 
-## Browser support
+```
+npm test                  # HTTP API tests: starts its own server on a temporary database
+npm run test:scheduler    # scheduler, email templates, retries, summaries, recurrence, migration
+```
 
-Current Chrome, Edge, Firefox and Safari. Notes:
+`npm test` covers auth, tasks, stats, notifications, profile, password change, the test-email endpoint, security headers, input sanitising and rate limiting. `npm run test:scheduler` runs the real scheduler and email code against a real SQLite database with a fake mail sender, so no email account is needed and nothing is sent.
 
-- The camera needs HTTPS or `localhost`.
-- **Scan screen** works on desktop browsers only.
-- **Torch** depends on your phone and browser.
-- QR Drop and Secret QR need modern browser features (`CompressionStream`, Web Crypto), available in current versions of the browsers above.
+---
 
-## Known limits
+## Deployment
 
-- OCR works best on clear printed text. Handwriting, blur and decorative fonts are weak.
-- QR Drop is intended for small files (150 KB maximum).
-- Link checks are heuristics and cannot confirm a site is safe.
+TaskMe deploys as **one Node service**: the server serves the built web app, so there is a single process and a single address.
 
-## Ideas for later
+What the host must provide:
 
-- Scan many codes in a row (batch mode) with CSV export
-- Unit tests for the parsing and safety-check logic
-- Screenshots and a short demo GIF in this README
+- an **always-on** process (the scheduler runs every minute), and
+- a **persistent disk** for the SQLite file.
 
-## Author
+Free "sleeping" tiers and serverless platforms (Vercel, Netlify functions) do not fit that.
 
-Built by [riddhisc](https://github.com/riddhisc).
+| Setting | Value |
+| --- | --- |
+| Build command | `npm install && npm run build` |
+| Start command | `npm start` |
+| Persistent disk | mount it (for example at `/data`) and set `DB_FILE=/data/taskme.db` |
+| Variables | `NODE_ENV=production`, `JWT_SECRET`, `CLIENT_URL=https://<your address>`, `DB_FILE`, the `SMTP_*` and `EMAIL_FROM` values |
+
+After the first deploy: sign up with your own account, then set `ALLOW_SIGNUP=false` so nobody else can register. Do not run `npm run seed` on a public server.
+
+The [`deploy/`](deploy) folder contains `oracle-setup.sh` and `update.sh`: a script that installs Node, builds the app, runs it as a systemd service, sets up HTTPS with Caddy and adds a daily database backup on a fresh Ubuntu server (for example an Oracle Cloud "Always Free" VM). Treat it as a starting point and read it before running it.
+
+---
+
+## Live demo on Render
+
+Goal: a public link you can put on a CV, with no card and no cost. Render's free web service fits a demo: it needs no card, but it **sleeps after 15 minutes without visitors** (waking takes up to about a minute), has 512 MB of RAM, and its **disk is wiped whenever it restarts**. `DEMO_MODE=true` is built for exactly that: on every start the server re-creates the demo account with fresh sample tasks, never sends real email, and blocks password changes.
+
+1. Push the project to GitHub.
+2. Sign up at <https://render.com> with your GitHub account (no card needed for free services).
+3. **New → Web Service**, choose your repository, then set:
+
+   | Setting | Value |
+   | --- | --- |
+   | Region | the one closest to your viewers (Singapore for India) |
+   | Branch | `master` |
+   | Runtime | Node |
+   | Build command | `npm install && npm run build` |
+   | Start command | `npm start` |
+   | Instance type | **Free** |
+   | Health check path (Advanced) | `/api/health` |
+
+4. Add these environment variables:
+
+   | Key | Value |
+   | --- | --- |
+   | `NODE_VERSION` | `22` |
+   | `NODE_ENV` | `production` |
+   | `DEMO_MODE` | `true` |
+   | `ALLOW_SIGNUP` | `false` |
+   | `TRUST_PROXY` | `1` |
+   | `JWT_SECRET` | a long random string (see section 3 of Getting started) |
+
+5. Click **Create Web Service**. The first build takes several minutes. Your link is `https://<service-name>.onrender.com`.
+6. **Keep it awake (optional but recommended for a CV link):** create a free account at <https://uptimerobot.com> (no card), add an **HTTP(s) monitor** for `https://<service-name>.onrender.com/api/health` with a 5-minute interval. Regular visits stop Render putting the service to sleep, so recruiters do not wait a minute. One always-awake service uses about 744 of the 750 free hours in a month.
+7. Put the link and the demo login in your CV and in the Live demo block at the top of this README.
+
+Good to know:
+
+- Sample data resets after every restart or redeploy, and Render may restart free services at any time. That is expected.
+- It is a public sandbox: anyone can change the demo tasks. Real email is never sent from it, and sign-ups are closed.
+- Free-tier rules change. Check Render's pricing page if something stops working.
+- The repository also contains a `render.yaml` with the same settings.
+
+---
+
+## Troubleshooting
+
+**`'node' is not recognized`** — Node.js is not installed, or the window was opened before installing. Install the LTS version and open a **new** terminal.
+
+**`npm install` fails on `better-sqlite3` or `bcrypt` ("No prebuilt binaries found", node-gyp, Visual Studio errors)** — your Node version has no ready-made binary. Use the latest project files (`better-sqlite3` 12 or newer is needed for Node 24) or install the **LTS** version of Node, delete the `node_modules` folders and run `npm run install:all` again. As a last resort install "Desktop development with C++" (including the MSVC toolset) from the Visual Studio Build Tools.
+
+**PowerShell says scripts are disabled** — run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or use Command Prompt.
+
+**`JWT_SECRET is not set`** — create `server\.env` from the example and set `JWT_SECRET`.
+
+**`Port 5000 is already in use`** — close the other program, or change `PORT` in `server\.env` and the proxy target in `client\vite.config.js`.
+
+**"Cannot reach the server"** — the API is not running or crashed; read the server terminal. Start it with `npm run dev` (or `npm start`) from the project root.
+
+**A CORS error in the browser console** — `CLIENT_URL` must match the address in your browser exactly. Restart after changing it.
+
+**"Too many failed login attempts"** — wait a few minutes or restart the server.
+
+**Send test email says "Email is not configured"** — `SMTP_HOST`, `SMTP_USER` or `SMTP_PASS` is empty or still contains the example values, or the server was not restarted after editing `.env`.
+
+**Gmail "rejected the login" / error 535** — use the 16-character App Password, not your normal password; 2-Step Verification must be on; `SMTP_USER` must be the full Gmail address.
+
+**"Could not connect to the mail server"** — check `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, your connection, and that a firewall is not blocking port 587.
+
+**Reminders do not arrive** — check that the server is running, the task has a reminder time that has passed (and is not done or in Trash), email reminders are on in Settings, and the console shows `[scheduler]` lines. Reminders older than 7 days are ignored. Check spam for the first email.
+
+**Times look wrong by a few hours** — set your timezone in **Settings → Preferences**.
+
+**Start over** — stop the server, delete `server\taskme.db` (and `taskme.db-wal`, `taskme.db-shm` if present), then sign up again or run `npm run seed`.
+
+---
+
+## Known limitations and ideas
+
+Limitations:
+
+- The scheduler runs inside the single server process, and SQLite allows one writer at a time. That suits one person or a small group, not a large multi-server deployment.
+- There is no "forgot password" email flow and no email verification.
+- Notifications use 30-second polling rather than live push.
+- Rate limits are kept in memory and reset when the server restarts.
+- Quick add understands English date phrases.
+
+Ideas for the future:
+
+- Password reset by email, and email verification.
+- Sub-tasks, labels with colours, and file attachments.
+- CSV / JSON export and import.
+- Installable PWA with push notifications.
+- A Docker setup.

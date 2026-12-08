@@ -397,6 +397,11 @@ section('Email service');
   ok('connection failures -> host, port and firewall advice', /smtp\.gmail\.com:587/.test(email.describeEmailError({ code: 'ETIMEDOUT' }, cfg)) && /firewall/.test(email.describeEmailError({ code: 'ECONNECTION' }, cfg)));
   ok('unknown errors keep the original message', email.describeEmailError(new Error('boom'), cfg).includes('boom'));
   ok('isEmailConfigured follows the environment live', !email.isEmailConfigured({}) && email.isEmailConfigured({ SMTP_HOST: 'h', SMTP_USER: 'u', SMTP_PASS: 'p' }) && !email.isEmailConfigured({ SMTP_HOST: 'h', SMTP_USER: 'u' }));
+  ok('example values from .env.example count as NOT configured', !email.isEmailConfigured({ SMTP_HOST: 'smtp.gmail.com', SMTP_USER: 'your-email@gmail.com', SMTP_PASS: 'your-16-character-app-password' }) && !email.isEmailConfigured({ SMTP_HOST: 'smtp.gmail.com', SMTP_USER: 'real@gmail.com', SMTP_PASS: 'your-16-character-app-password' }) && email.isEmailConfigured({ SMTP_HOST: 'smtp.gmail.com', SMTP_USER: 'real@gmail.com', SMTP_PASS: 'abcdefghijklmnop' }));
+  { const keep = { ...process.env }; Object.assign(process.env, { SMTP_HOST: 'smtp.gmail.com', SMTP_USER: 'your-email@gmail.com', SMTP_PASS: 'your-16-character-app-password' });
+    const lp = quiet(); await email.logEmailStatus(lp);
+    ok('startup says the settings still contain example values', lp.lines.warn.some((l) => /example values/.test(l)));
+    Object.assign(process.env, { SMTP_HOST: keep.SMTP_HOST ?? '', SMTP_USER: keep.SMTP_USER ?? '', SMTP_PASS: keep.SMTP_PASS ?? '' }); }
   ok('port 465 = implicit TLS, 587 = STARTTLS', email.emailConfig({ SMTP_PORT: '465' }).secure === true && email.emailConfig({ SMTP_PORT: '587' }).secure === false && email.emailConfig({}).port === 587);
   ok('EMAIL_FROM falls back to SMTP_USER', email.emailConfig({ SMTP_USER: 'me@x.com' }).from === 'me@x.com');
   const l1 = quiet();
@@ -451,6 +456,44 @@ section('Scheduler wiring');
   job.stop();
 }
 
+// ---------- 8b. demo mode ----------
+section('Demo mode (public showcase site)');
+{
+  const demo = await import('./src/seedDemo.js');
+  const dm = await import('./src/utils/demo.js');
+  const bcrypt = (await import('bcrypt')).default;
+  const r = await demo.seedDemo({ log: quiet() });
+  const u = db.prepare('SELECT * FROM users WHERE email = ?').get('demo@taskme.com');
+  const all = db.prepare('SELECT * FROM tasks WHERE user_id = ?').all(u.id);
+  ok('seed creates the demo user (Asia/Kolkata) and 12 tasks, one of them in Trash', r.tasks === 12 && all.length === 12 && all.filter((x) => x.deleted_at).length === 1 && u.timezone === 'Asia/Kolkata');
+  ok('the demo password is demo1234', await bcrypt.compare('demo1234', u.password_hash));
+  const nowIso = new Date().toISOString();
+  ok('mix of statuses, overdue, due-today and upcoming', all.some((x) => x.status === 'done') && all.some((x) => x.status === 'in_progress') && all.filter((x) => x.status !== 'done' && x.due_at < nowIso).length >= 3 && all.some((x) => x.due_at > nowIso));
+  const nots = db.prepare('SELECT * FROM notifications WHERE user_id = ?').all(u.id);
+  ok('3 starter notifications (2 unread overdue + 1 welcome)', nots.length === 3 && nots.filter((n) => !n.is_read).length === 2);
+  ok('past reminders and overdue dates are pre-marked as handled', all.filter((x) => x.reminder_at && x.reminder_at <= nowIso).every((x) => x.reminder_sent === 1) && all.filter((x) => x.status !== 'done' && x.due_at <= nowIso).every((x) => x.overdue_sent === 1));
+  const send = sender(); const lg = quiet();
+  await runReminderCycle({ send, log: lg }); await runOverdueCycle({ send, log: lg });
+  ok('starting the scheduler right after seeding sends no burst of duplicates', send.sent.length === 0 && db.prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ?').get(u.id).n === 3, `${send.sent.length} emails`);
+  ok('seedDemoIfMissing does nothing when the demo user already exists', (await demo.seedDemoIfMissing({ log: quiet() })) === null && db.prepare('SELECT COUNT(*) AS n FROM tasks WHERE user_id = ?').get(u.id).n === 12);
+  const r2 = await demo.seedDemo({ log: quiet() });
+  ok('seedDemo again resets the demo data (no duplicates)', r2.userId !== u.id && db.prepare("SELECT COUNT(*) AS n FROM users WHERE email = 'demo@taskme.com'").get().n === 1 && db.prepare('SELECT COUNT(*) AS n FROM tasks').get().n === 12);
+  db.exec('DELETE FROM notifications; DELETE FROM tasks; DELETE FROM users WHERE id > 1;');
+  ok('seedDemoIfMissing creates it on an empty (wiped) database', (await demo.seedDemoIfMissing({ log: quiet() })).tasks === 12);
+  ok('isDemo reads DEMO_MODE=true only', dm.isDemo({ DEMO_MODE: 'true' }) && !dm.isDemo({ DEMO_MODE: 'false' }) && !dm.isDemo({}) && dm.DEMO_TASK_LIMIT === 100);
+  const smtp = { SMTP_HOST: 'smtp.gmail.com', SMTP_USER: 'me@gmail.com', SMTP_PASS: 'abcdefghijklmnop' };
+  ok('demo mode: email counts as NOT configured even with real SMTP settings', !email.isEmailConfigured({ ...smtp, DEMO_MODE: 'true' }) && email.isEmailConfigured({ ...smtp, DEMO_MODE: 'false' }));
+  const nm = globalThis.__NODEMAILER_STUB__;
+  if (nm) {
+    const keep = { ...process.env };
+    Object.assign(process.env, { ...smtp, DEMO_MODE: 'true' });
+    const before = nm.mails.length; const l2 = quiet();
+    const res = await email.sendEmail({ to: 'a@b.c', subject: 'x', html: '', text: 'x' }, { log: l2 });
+    ok('demo mode: sendEmail only logs (dry run), nothing reaches the mail server', res.dryRun === true && nm.mails.length === before && l2.lines.log.some((l) => l.includes('DRY RUN')));
+    Object.assign(process.env, { SMTP_HOST: keep.SMTP_HOST ?? '', SMTP_USER: keep.SMTP_USER ?? '', SMTP_PASS: keep.SMTP_PASS ?? '', DEMO_MODE: '' });
+  }
+}
+
 // ---------- 9. security helpers ----------
 section('Input sanitising and JWT secret checks');
 {
@@ -470,5 +513,6 @@ section('Input sanitising and JWT secret checks');
 }
 
 console.log(`\n=== ${pass} passed, ${fail} failed ===`);
-for (const s of ['', '-wal', '-shm', '-journal']) fs.rmSync(DB_FILE + s, { force: true });
+try { db.close(); } catch { /* already closed */ } // Windows cannot delete a database file that is still open
+for (const s of ['', '-wal', '-shm', '-journal']) { try { fs.rmSync(DB_FILE + s, { force: true }); } catch { /* leftover temp file is harmless */ } }
 process.exit(fail ? 1 : 0);

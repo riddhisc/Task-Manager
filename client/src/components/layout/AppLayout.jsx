@@ -4,12 +4,14 @@ import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 import { TaskProvider } from '../../context/TaskContext.jsx';
 import ErrorBoundary from '../ErrorBoundary.jsx';
+import { useAppConfig } from '../../context/ConfigContext.jsx';
 import { NotificationsProvider } from '../../context/NotificationsContext.jsx';
 
 export default function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState('');
   const { pathname } = useLocation();
+  const { demo } = useAppConfig();
 
   // close the mobile drawer on navigation
   useEffect(() => { setDrawerOpen(false); }, [pathname]);
@@ -26,6 +28,11 @@ export default function AppLayout() {
     <NotificationsProvider>
     <div className="min-h-screen bg-app">
       <a href="#main" className="sr-only z-[70] rounded-xl bg-brand px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
+      {demo && (
+        <div role="note" data-testid="demo-banner" className="bg-brand px-4 py-2 text-center text-sm font-semibold text-white lg:pl-64">
+          Live demo: sample data that resets when the server restarts. Email and password changes are turned off.
+        </div>
+      )}
       <Sidebar open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <div className="lg:pl-64">
         <Topbar onMenu={() => setDrawerOpen(true)} search={search} setSearch={setSearch} />

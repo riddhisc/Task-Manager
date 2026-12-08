@@ -7,6 +7,7 @@ import { HttpError, str, oneOf, bool01, THEMES, TIME_RE } from '../utils/validat
 import { isValidTimezone } from '../utils/time.js';
 import { appUrl, describeEmailError, isEmailConfigured, NOT_CONFIGURED_MESSAGE, sendEmail } from '../services/email.js';
 import { testEmail } from '../services/emailTemplates.js';
+import { isDemo } from '../utils/demo.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -42,6 +43,7 @@ router.put('/profile', (req, res, next) => {
 // Change password. A wrong current password is a 400 (not 401) so the client does not treat it as an expired session.
 router.put('/password', async (req, res, next) => {
   try {
+    if (isDemo()) throw new HttpError(403, 'Password changes are disabled in the demo.');
     const b = req.body || {};
     const current = str(b.current_password, 'current_password', { required: true, max: 100 });
     const next_ = str(b.new_password, 'new_password', { required: true, min: 6, max: 100 });
@@ -58,6 +60,7 @@ router.put('/password', async (req, res, next) => {
 //  503 = server has no SMTP settings, 502 = SMTP is set up but sending failed (with a human explanation).
 router.post('/test-email', async (req, res, next) => {
   try {
+    if (isDemo()) throw new HttpError(403, 'Sending email is disabled in the demo. Reminders show up as in-app notifications instead.');
     if (!isEmailConfigured()) throw new HttpError(503, NOT_CONFIGURED_MESSAGE);
     try {
       await sendEmail({ to: req.user.email, ...testEmail({ user: req.user, appUrl: appUrl() }) }, { strict: true });

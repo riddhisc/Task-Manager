@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { AlertCircle, Bell, CheckCircle2, Eye, EyeOff, KeyRound, Lock, Mail, Moon, Send, SlidersHorizontal, Sun, User } from 'lucide-react';
 import { Avatar, Button, Card, CardHeader, Input, Select, Switch } from '../components/ui/index.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useAppConfig } from '../context/ConfigContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api } from '../lib/api.js';
@@ -237,6 +238,7 @@ function NotificationSection() {
 
 export default function Settings() {
   const [tab, setTab] = useState('profile');
+  const { demo } = useAppConfig();
   return (
     <div className="space-y-6">
       <div>
@@ -255,7 +257,17 @@ export default function Settings() {
         ))}
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="max-w-2xl animate-fade-in space-y-6" key={tab}>
-        {tab === 'profile' && (<><ProfileSection /><PasswordSection /></>)}
+        {tab === 'profile' && (
+          <>
+            <ProfileSection />
+            {demo ? (
+              <Card data-testid="demo-password-note">
+                <CardHeader title="Change password" />
+                <p className="text-sm text-muted">Password changes are turned off in the demo, because everyone shares this account.</p>
+              </Card>
+            ) : <PasswordSection />}
+          </>
+        )}
         {tab === 'preferences' && <PreferencesSection />}
         {tab === 'notifications' && <NotificationSection />}
       </div>

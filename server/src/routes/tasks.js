@@ -7,6 +7,7 @@ import {
 import { dayBounds } from '../utils/time.js';
 import { nextPosition, spawnNext } from '../services/recurrence.js';
 import { rearmFields } from '../services/rearm.js';
+import { DEMO_TASK_LIMIT, isDemo } from '../utils/demo.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -76,6 +77,9 @@ router.get('/', (req, res, next) => {
 // ---------- create ----------
 router.post('/', (req, res, next) => {
   try {
+    if (isDemo() && db.prepare('SELECT COUNT(*) AS n FROM tasks WHERE user_id = ? AND deleted_at IS NULL').get(req.user.id).n >= DEMO_TASK_LIMIT) {
+      throw new HttpError(403, `The demo is limited to ${DEMO_TASK_LIMIT} tasks. Delete some to add more.`);
+    }
     const b = req.body || {};
     const title = str(b.title, 'title', { required: true, max: 200 });
     const description = str(b.description, 'description', { max: 2000 });

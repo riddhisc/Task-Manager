@@ -32,7 +32,12 @@ console.log(seed.stdout || seed.stderr);
 if (seed.status !== 0) process.exit(1);
 
 const server = spawn('node', ['src/index.js'], { env, stdio: 'inherit' });
-const stop = () => { server.kill(); for (const s of ['', '-wal', '-shm']) fs.rmSync(DB_FILE + s, { force: true }); };
+// Windows keeps the database file locked until the server process has really exited, so deleting it can fail with
+// EPERM. A leftover temp file is harmless, so cleanup must never turn a passing run into a crash.
+const stop = () => {
+  server.kill();
+  for (const s of ['', '-wal', '-shm']) { try { fs.rmSync(DB_FILE + s, { force: true }); } catch { /* still locked: leave it in the temp folder */ } }
+};
 process.on('exit', stop);
 
 for (let i = 0; i < 50; i++) {

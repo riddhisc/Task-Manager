@@ -14,6 +14,7 @@ export function publicUser(u) {
 
 router.post('/signup', async (req, res, next) => {
   try {
+    if (process.env.ALLOW_SIGNUP === 'false') throw new HttpError(403, 'Sign-ups are turned off on this server.');
     const b = req.body || {};
     const name = str(b.name, 'name', { required: true, min: 2, max: 80 });
     const email = str(b.email, 'email', { required: true, max: 254 }).toLowerCase();

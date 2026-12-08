@@ -4,6 +4,7 @@ import { AlertCircle, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import AuthShell from '../components/layout/AuthShell.jsx';
 import { Button, Input } from '../components/ui/index.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useAppConfig } from '../context/ConfigContext.jsx';
 import { EMAIL_RE } from '../lib/validation.js';
 
 const detectTimezone = () => {
@@ -12,6 +13,7 @@ const detectTimezone = () => {
 
 export default function Signup() {
   const { signup } = useAuth();
+  const { allowSignup, loaded } = useAppConfig();
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
@@ -71,6 +73,11 @@ export default function Signup() {
       footer={<>Already have an account? <Link to="/login" className="font-bold text-primary hover:underline">Log in</Link></>}
     >
       <form onSubmit={onSubmit} noValidate className="space-y-5">
+        {loaded && !allowSignup && (
+          <p role="status" data-testid="signup-closed" className="rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm font-medium text-ink">
+            Sign-ups are turned off on this server. Use the demo account from the <Link to="/login" className="font-bold text-primary hover:underline">log in page</Link>.
+          </p>
+        )}
         {serverError && (
           <div role="alert" className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger/10 p-3.5 text-sm font-medium text-ink">
             <AlertCircle aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-danger" />

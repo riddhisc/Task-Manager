@@ -21,9 +21,19 @@ export function emailConfig(env = process.env) {
   };
 }
 
-export const isEmailConfigured = (env = process.env) => {
+// Values copied from .env.example that the user has not replaced yet. Treated as "not configured", otherwise the
+// server would try to log in to Gmail as "your-email@gmail.com" and every reminder would fail.
+const PLACEHOLDER = /^(your[-_ ]|change[-_ ]?me)|your-email@|app-password/i;
+
+export const hasPlaceholderSettings = (env = process.env) => {
   const c = emailConfig(env);
-  return !!(c.host && c.user && c.pass);
+  return PLACEHOLDER.test(c.user) || PLACEHOLDER.test(c.pass);
+};
+
+export const isEmailConfigured = (env = process.env) => {
+  if (env.DEMO_MODE === 'true') return false; // a public demo must never send real email
+  const c = emailConfig(env);
+  return !!(c.host && c.user && c.pass) && !hasPlaceholderSettings(env);
 };
 
 export const appUrl = (env = process.env) => (env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
@@ -87,7 +97,9 @@ export function describeEmailError(err, cfg = emailConfig()) {
 export function logEmailStatus(log = console) {
   const cfg = emailConfig();
   if (!isEmailConfigured()) {
-    log.warn('⚠  Email is NOT configured (SMTP_HOST / SMTP_USER / SMTP_PASS missing in server/.env).');
+    log.warn(hasPlaceholderSettings()
+      ? '⚠  Email is NOT configured: SMTP_USER / SMTP_PASS in server/.env still contain the example values.'
+      : '⚠  Email is NOT configured (SMTP_HOST / SMTP_USER / SMTP_PASS missing in server/.env).');
     log.warn('   Reminders and summaries will still create in-app notifications, and the emails that would be sent');
     log.warn('   are printed in this console ("DRY RUN"). Set up SMTP to send real emails (see README).');
     return Promise.resolve(false);

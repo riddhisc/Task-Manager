@@ -9,12 +9,14 @@
     "seed": "npm --prefix server run seed",
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",
     "test": "npm --prefix server test",
-    "test:scheduler": "npm --prefix server run test:scheduler"
+    "test:scheduler": "npm --prefix server run test:scheduler",
+    "build": "npm --prefix server install && npm --prefix client install --include=dev && npm --prefix client run build",
+    "start": "npm --prefix server start"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }
