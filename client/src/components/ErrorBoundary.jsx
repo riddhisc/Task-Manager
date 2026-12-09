@@ -23,7 +23,7 @@ export default class ErrorBoundary extends Component {
           <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-danger/15 text-danger">
             <AlertTriangle aria-hidden className="h-7 w-7" />
           </span>
-          <h2 className="text-xl font-extrabold text-ink">Something went wrong</h2>
+          <h2 className="text-xl font-semibold text-ink">Something went wrong</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             This part of TaskMe hit an unexpected problem. Your tasks are safe. Try again, or reload the page if it keeps happening.
           </p>

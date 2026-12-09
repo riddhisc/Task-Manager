@@ -58,7 +58,7 @@ function Column({ col, ids, tasksById, onAdd, dragDisabled, cardProps }) {
       <div className="mb-3 flex items-center gap-2 px-1">
         <span className={cn('h-6 w-1.5 rounded-full', col.bar)} aria-hidden />
         <Icon aria-hidden className={cn('h-5 w-5', col.text)} />
-        <h2 className="text-base font-extrabold text-ink">{col.label}</h2>
+        <h2 className="text-base font-semibold text-ink">{col.label}</h2>
         <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-ink">{ids.length}</span>
         <button
           type="button" onClick={() => onAdd(col.id)} aria-label={`Add task to ${col.label}`}

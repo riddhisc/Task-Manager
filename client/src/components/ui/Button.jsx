@@ -4,13 +4,13 @@ import Spinner from './Spinner.jsx';
 
 const VARIANTS = {
   primary:
-    'bg-brand text-white shadow-glow hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:brightness-95',
+    'bg-brand text-white shadow-sm hover:bg-blue-700 active:bg-blue-800',
   secondary:
-    'bg-surface text-ink border border-line shadow-sm hover:border-primary hover:text-primary hover:-translate-y-0.5',
+    'bg-surface text-ink border border-line shadow-sm hover:border-primary hover:text-primary',
   ghost: 'text-ink hover:bg-primary/10 hover:text-primary',
   danger:
-    'bg-danger text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 dark:text-slate-950',
-  success: 'bg-success text-white shadow-sm hover:brightness-110 hover:-translate-y-0.5 dark:text-slate-950',
+    'bg-danger text-white shadow-sm hover:brightness-110 dark:text-slate-950',
+  success: 'bg-success text-white shadow-sm hover:brightness-110 dark:text-slate-950',
 };
 
 const SIZES = {

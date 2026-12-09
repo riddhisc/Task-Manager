@@ -1,13 +1,6 @@
 import { cn } from '../../lib/cn.js';
 
-const GRADIENTS = [
-  'from-indigo-600 to-violet-600',
-  'from-violet-600 to-fuchsia-600',
-  'from-sky-600 to-indigo-600',
-  'from-emerald-600 to-sky-600',
-  'from-rose-600 to-violet-600',
-  'from-amber-600 to-rose-600',
-];
+const COLORS = ['bg-blue-600', 'bg-slate-600', 'bg-teal-700', 'bg-indigo-700', 'bg-emerald-700', 'bg-sky-700'];
 const SIZES = { sm: 'h-8 w-8 text-xs', md: 'h-10 w-10 text-sm', lg: 'h-14 w-14 text-lg' };
 
 export function initials(name = '') {
@@ -27,8 +20,8 @@ export default function Avatar({ name, size = 'md', className }) {
     <span
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center rounded-full bg-gradient-to-br font-bold text-white shadow-sm',
-        GRADIENTS[hash(name) % GRADIENTS.length], SIZES[size], className,
+        'inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold text-white',
+        COLORS[hash(name) % COLORS.length], SIZES[size], className,
       )}
     >
       {initials(name)}

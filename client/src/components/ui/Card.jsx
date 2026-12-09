@@ -6,7 +6,7 @@ export default function Card({ hover = false, padded = true, className, children
       className={cn(
         'rounded-xl border border-line bg-surface shadow-card transition-all duration-200',
         padded && 'p-5 sm:p-6',
-        hover && 'hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-pop',
+        hover && 'hover:border-primary/50',
         className,
       )}
       {...rest}

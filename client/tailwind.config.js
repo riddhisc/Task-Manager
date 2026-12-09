@@ -6,7 +6,9 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
-      fontFamily: { sans: ['"Plus Jakarta Sans"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'] },
+      // Tighter, more business-like corners than Tailwind's defaults.
+      borderRadius: { lg: '6px', xl: '8px', '2xl': '12px' },
       colors: {
         // surfaces & text (values switch between light/dark in index.css)
         app: token('bg'),
@@ -25,9 +27,9 @@ export default {
         info: token('info'),
       },
       boxShadow: {
-        card: '0 1px 2px rgb(var(--shadow) / 0.06), 0 4px 16px rgb(var(--shadow) / 0.08)',
-        pop: '0 10px 40px rgb(var(--shadow) / 0.22)',
-        glow: '0 6px 20px rgb(var(--primary) / 0.40)',
+        card: '0 1px 2px rgb(var(--shadow) / 0.05)',
+        pop: '0 8px 24px rgb(var(--shadow) / 0.12), 0 2px 6px rgb(var(--shadow) / 0.06)',
+        glow: '0 0 #0000', // intentionally flat: no glowing buttons
       },
       keyframes: {
         'fade-in': { from: { opacity: 0 }, to: { opacity: 1 } },

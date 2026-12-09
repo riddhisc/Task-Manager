@@ -66,21 +66,21 @@ export default function Dashboard() {
   const weekTotal = dailyData.reduce((n, d) => n + d.count, 0);
 
   const CARDS = stats ? [
-    { to: '/tasks', label: 'Total Tasks', value: stats.total, icon: ListChecks, gradient: 'from-indigo-600 to-violet-600', hint: 'View all tasks' },
-    { to: '/completed', label: 'Completed', value: stats.completed, icon: CheckCircle2, gradient: 'from-emerald-500 to-teal-600', hint: 'View completed' },
-    { to: '/in-progress', label: 'In Progress', value: stats.in_progress, icon: Loader, gradient: 'from-amber-500 to-orange-600', hint: 'View in progress' },
-    { to: '/tasks?view=overdue', label: 'Overdue', value: stats.overdue, icon: AlertTriangle, gradient: 'from-rose-500 to-red-600', hint: 'View overdue' },
-    { to: '/today', label: 'Due Today', value: stats.due_today, icon: CalendarClock, gradient: 'from-sky-500 to-indigo-600', hint: 'View today' },
+    { to: '/tasks', label: 'Total Tasks', value: stats.total, icon: ListChecks, tone: 'bg-primary/10 text-primary', hint: 'View all tasks' },
+    { to: '/completed', label: 'Completed', value: stats.completed, icon: CheckCircle2, tone: 'bg-success/10 text-success', hint: 'View completed' },
+    { to: '/in-progress', label: 'In Progress', value: stats.in_progress, icon: Loader, tone: 'bg-warning/10 text-warning', hint: 'View in progress' },
+    { to: '/tasks?view=overdue', label: 'Overdue', value: stats.overdue, icon: AlertTriangle, tone: 'bg-danger/10 text-danger', hint: 'View overdue' },
+    { to: '/today', label: 'Due Today', value: stats.due_today, icon: CalendarClock, tone: 'bg-info/10 text-info', hint: 'View today' },
   ] : [];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-            {greetingFor(tz, now)}, <span className="text-brand">{firstName}</span>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">
+            {greetingFor(tz, now)}, {firstName}
           </h1>
-          <p data-testid="today-date" className="mt-1 text-sm font-medium text-muted">{formatLongDate(now, tz)}</p>
+          <p data-testid="today-date" className="mt-1 text-sm text-muted">{formatLongDate(now, tz)}</p>
         </div>
         <Button onClick={onAdd}><Plus className="h-4 w-4" /> New task</Button>
       </div>
@@ -89,7 +89,7 @@ export default function Dashboard() {
         <Card><EmptyState icon={AlertCircle} title="Could not load your statistics" description={error} action={<Button onClick={() => loadStats()}>Try again</Button>} /></Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
             {loading || !stats
               ? Array.from({ length: 5 }, (_, i) => <StatCardSkeleton key={i} />)
               : CARDS.map((c) => <StatCard key={c.label} {...c} />)}

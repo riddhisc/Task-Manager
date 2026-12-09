@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Eye, EyeOff, Info, Lock, Loader, Mail, Sparkles } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Info, Lock, Loader, LogIn, Mail } from 'lucide-react';
 import AuthShell from '../components/layout/AuthShell.jsx';
 import { Button, Input } from '../components/ui/index.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -60,7 +60,7 @@ export default function Login() {
         )}
         {demo && (
           <div data-testid="demo-hint" className="rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm text-ink">
-            <p className="font-extrabold">Live demo</p>
+            <p className="font-semibold">Live demo</p>
             <p className="mt-1">Log in with the demo account:</p>
             <p className="mt-1 font-mono text-sm font-bold">demo@taskme.com &nbsp;/&nbsp; demo1234</p>
             <p className="mt-2 text-muted">It is a shared sandbox with sample tasks. Changes reset when the server restarts.</p>
@@ -105,7 +105,7 @@ export default function Login() {
           type="button" variant="secondary" size="md" className="w-full"
           onClick={() => { setForm({ email: 'demo@taskme.com', password: 'demo1234' }); setErrors({}); setServerError(''); }}
         >
-          <Sparkles aria-hidden className="h-4 w-4 text-primary" /> Fill in demo account
+          <LogIn aria-hidden className="h-4 w-4 text-primary" /> Fill in demo account
         </Button>
       </form>
     </AuthShell>

@@ -68,7 +68,7 @@ export default function ListPage({
         {sections.map((s) => (
           <section key={s.key} aria-label={s.label || 'Tasks'}>
             {s.label && (
-              <h2 className={cn('mb-3 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider', TONE[s.tone] || 'text-muted')}>
+              <h2 className={cn('mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider', TONE[s.tone] || 'text-muted')}>
                 {s.label}
                 <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-ink">{s.tasks.length}</span>
               </h2>

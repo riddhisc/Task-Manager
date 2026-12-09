@@ -13,29 +13,27 @@ export default function AuthShell({ title, subtitle, children, footer }) {
   return (
     <div className="grid min-h-screen bg-app lg:grid-cols-2">
       {/* Brand panel */}
-      <aside className="bg-brand-panel relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden className="absolute -right-24 top-1/3 h-72 w-72 animate-float rounded-full bg-white/10 blur-2xl" />
-        <div aria-hidden className="absolute -left-16 bottom-10 h-56 w-56 animate-float rounded-full bg-sky-300/20 blur-2xl [animation-delay:-3s]" />
+      <aside className="bg-brand-panel relative hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <Logo light className="relative" />
         <div className="relative max-w-md">
-          <h2 className="text-4xl font-extrabold leading-tight tracking-tight xl:text-5xl">
+          <h2 className="text-3xl font-semibold leading-tight tracking-tight">
             Plan your day.<br />Finish what matters.
           </h2>
-          <p className="mt-4 text-lg text-indigo-100">
+          <p className="mt-3 text-base text-slate-300">
             A calm, fast place for your daily tasks, reminders and progress.
           </p>
-          <ul className="mt-10 space-y-4">
+          <ul className="mt-10 space-y-3.5">
             {FEATURES.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30 backdrop-blur">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15">
                   <Icon aria-hidden className="h-5 w-5" />
                 </span>
-                <span className="font-medium">{text}</span>
+                <span className="text-sm text-slate-200">{text}</span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-sm text-indigo-200">© {new Date().getFullYear()} TaskMe</p>
+        <p className="relative text-xs text-slate-400">© {new Date().getFullYear()} TaskMe</p>
       </aside>
 
       {/* Form side */}
@@ -43,8 +41,8 @@ export default function AuthShell({ title, subtitle, children, footer }) {
         <div className="absolute right-4 top-4 sm:right-6 sm:top-6"><ThemeToggle /></div>
         <div className="w-full max-w-md animate-slide-up">
           <Logo className="mb-8 lg:hidden" />
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink">{title}</h1>
-          <p className="mt-2 text-base text-muted">{subtitle}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
+          <p className="mt-1.5 text-sm text-muted">{subtitle}</p>
           <div className="mt-8">{children}</div>
           {footer && <p className="mt-8 text-center text-sm text-muted">{footer}</p>}
         </div>

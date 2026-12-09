@@ -26,13 +26,13 @@ export default function ThemeToggle({ className }) {
       title={isDark ? 'Light mode' : 'Dark mode'}
       className={cn(
         'group flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-ink shadow-sm',
-        'transition-all duration-200 hover:border-primary hover:text-primary hover:-translate-y-0.5',
+        'transition-all duration-200 hover:border-primary hover:text-primary',
         className,
       )}
     >
       {isDark
-        ? <Sun className="h-5 w-5 transition-transform duration-300 group-hover:rotate-45" />
-        : <Moon className="h-5 w-5 transition-transform duration-300 group-hover:-rotate-12" />}
+        ? <Sun className="h-5 w-5 transition-transform duration-300" />
+        : <Moon className="h-5 w-5 transition-transform duration-300" />}
     </button>
   );
 }

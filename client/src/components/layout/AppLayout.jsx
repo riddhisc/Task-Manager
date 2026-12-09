@@ -29,8 +29,8 @@ export default function AppLayout() {
     <div className="min-h-screen bg-app">
       <a href="#main" className="sr-only z-[70] rounded-xl bg-brand px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
       {demo && (
-        <div role="note" data-testid="demo-banner" className="bg-brand px-4 py-2 text-center text-sm font-semibold text-white lg:pl-64">
-          Live demo: sample data that resets when the server restarts. Email and password changes are turned off.
+        <div role="note" data-testid="demo-banner" className="border-b border-line bg-surface-2 px-4 py-2 text-center text-xs font-medium text-muted lg:pl-64">
+          Live demo: sample data, reset when the server restarts. Email and password changes are turned off.
         </div>
       )}
       <Sidebar open={drawerOpen} onClose={() => setDrawerOpen(false)} />

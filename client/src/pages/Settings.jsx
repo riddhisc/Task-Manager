@@ -56,7 +56,7 @@ function ProfileSection() {
       <div className="mb-6 flex items-center gap-4">
         <Avatar name={user.name} size="lg" />
         <div className="min-w-0">
-          <p className="truncate text-lg font-extrabold text-ink">{user.name}</p>
+          <p className="truncate text-lg font-semibold text-ink">{user.name}</p>
           <p className="truncate text-sm text-muted">{user.email}</p>
         </div>
       </div>
@@ -242,7 +242,7 @@ export default function Settings() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Settings</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Settings</h1>
         <p className="text-sm text-muted">Manage your profile, preferences and notifications.</p>
       </div>
       <div role="tablist" aria-label="Settings sections" className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1 shadow-card">

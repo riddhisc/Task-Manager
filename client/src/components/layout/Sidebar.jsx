@@ -10,13 +10,13 @@ function NavItem({ item }) {
     <NavLink
       to={item.to}
       className={({ isActive }) => cn(
-        'group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200',
+        'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150',
         isActive
-          ? 'bg-brand text-white shadow-glow'
-          : 'text-ink hover:translate-x-0.5 hover:bg-primary/10 hover:text-primary',
+          ? 'bg-primary/10 font-semibold text-primary'
+          : 'text-muted hover:bg-surface-2 hover:text-ink',
       )}
     >
-      <Icon aria-hidden className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+      <Icon aria-hidden className="h-[18px] w-[18px] shrink-0" />
       {item.label}
     </NavLink>
   );
@@ -55,7 +55,7 @@ export default function Sidebar({ open, onClose }) {
         <nav aria-label="Main" className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
           {NAV_SECTIONS.map((section) => (
             <div key={section.label}>
-              <p className="mb-2 px-3.5 text-xs font-bold uppercase tracking-wider text-muted">{section.label}</p>
+              <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-muted">{section.label}</p>
               <div className="space-y-1">
                 {section.items.map((item) => <NavItem key={item.to} item={item} />)}
               </div>

@@ -12,7 +12,7 @@ function Row({ task, tz, now, onToggle, onEdit }) {
   const due = dueLabel(task, tz, now);
   const overdue = due?.tone === 'overdue';
   return (
-    <li className={cn('flex items-start gap-3 rounded-xl border p-3 transition-colors', overdue ? 'border-danger/50 bg-danger/10' : 'border-line bg-surface hover:border-primary/50')}>
+    <li className={cn('flex items-start gap-3 rounded-xl border p-3 transition-colors', overdue ? 'border-danger/30 bg-danger/[0.04]' : 'border-line bg-surface hover:border-primary/50')}>
       <button
         type="button" role="checkbox" aria-checked={done}
         aria-label={done ? `Mark "${task.title}" as not done` : `Mark "${task.title}" as done`}

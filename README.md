@@ -117,7 +117,7 @@ It extracts the date and time (using `chrono-node`), the priority (`high priorit
 - Email reminders on/off, daily summary on/off and its time.
 
 ### Design and accessibility
-- Indigo-to-violet design system with light and dark themes, fully responsive (the sidebar becomes a drawer on mobile).
+- A restrained, business-style design system (neutral surfaces, one blue accent, Inter typeface, flat cards) with light and dark themes, fully responsive (the sidebar becomes a drawer on mobile).
 - Loading skeletons, friendly empty states, optimistic updates with automatic rollback on errors, toasts and confirmation dialogs.
 - Keyboard support: skip link, arrow-key navigation in menus, focus trapping and restoring in dialogs, labelled form controls, and a React error boundary so one broken screen never blanks the app.
 

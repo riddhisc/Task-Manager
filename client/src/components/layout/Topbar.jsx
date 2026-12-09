@@ -35,7 +35,7 @@ function ProfileMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Open profile menu"
-        className="flex items-center gap-2 rounded-xl border border-line bg-surface py-1 pl-1 pr-2 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary sm:pr-3"
+        className="flex items-center gap-2 rounded-xl border border-line bg-surface py-1 pl-1 pr-2 shadow-sm transition-all duration-200 hover:border-primary sm:pr-3"
       >
         <Avatar name={user?.name} size="sm" />
         <span className="hidden max-w-[8rem] truncate text-sm font-semibold text-ink sm:block">{user?.name}</span>

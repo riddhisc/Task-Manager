@@ -71,7 +71,7 @@ function TaskCard({ task, tz, now, onToggle, onEdit, onStatus, onDelete, variant
       className={cn(
         'group relative rounded-xl border transition-all duration-200',
         variant === 'card' ? 'p-3.5' : 'p-4',
-        overdue && 'border-danger/60 bg-danger/10 hover:border-danger',
+        overdue && 'border-danger/30 bg-danger/[0.04] hover:border-danger/60',
         !overdue && !done && 'border-line bg-surface hover:border-primary/50 hover:shadow-pop',
         done && 'border-line bg-surface/70',
         overdue && "before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-danger before:content-['']",
@@ -108,7 +108,7 @@ function TaskCard({ task, tz, now, onToggle, onEdit, onStatus, onDelete, variant
             <PriorityBadge priority={task.priority} />
             {!hideStatus && <StatusBadge status={task.status} />}
             {task.category && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+              <span className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-2 px-2 py-0.5 text-xs font-medium text-muted">
                 <Tag aria-hidden className="h-3 w-3" /> {task.category}
               </span>
             )}

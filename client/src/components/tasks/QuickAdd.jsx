@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { CalendarClock, CornerDownLeft, Repeat, SlidersHorizontal, Sparkles, Tag } from 'lucide-react';
+import { CalendarClock, CornerDownLeft, Repeat, Plus, SlidersHorizontal, Tag } from 'lucide-react';
 import { Badge, Button, PriorityBadge } from '../ui/index.js';
 import { useTasks } from '../../context/TaskContext.jsx';
 import { eveningToday, parseQuickAdd } from '../../lib/quickAdd.js';
@@ -47,7 +47,7 @@ export default function QuickAdd({ defaultDueToday = false }) {
     <div className="rounded-2xl border border-primary/30 bg-surface p-3 shadow-card sm:p-4">
       <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Sparkles aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
+          <Plus aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
           <input
             ref={inputRef}
             value={text}

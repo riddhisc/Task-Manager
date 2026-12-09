@@ -25,7 +25,7 @@ export function PriorityDonut({ data, total }) {
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-3xl font-extrabold text-ink">{total}</span>
+          <span className="text-3xl font-semibold text-ink">{total}</span>
           <span className="text-xs font-semibold text-muted">tasks</span>
         </div>
       </div>

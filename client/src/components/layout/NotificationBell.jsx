@@ -23,7 +23,7 @@ export default function NotificationBell() {
       <button
         type="button" onClick={() => setOpen((o) => !o)}
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} aria-expanded={open} aria-haspopup="dialog"
-        className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-ink shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:text-primary"
+        className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-ink shadow-sm transition-all duration-200 hover:border-primary hover:text-primary"
       >
         <Bell className="h-5 w-5" />
         {unread > 0 && (
@@ -36,7 +36,7 @@ export default function NotificationBell() {
       {open && (
         <div role="dialog" aria-label="Notifications" className="absolute right-0 top-12 z-50 w-[22rem] max-w-[calc(100vw-2rem)] animate-slide-up overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-            <h2 className="text-base font-extrabold text-ink">Notifications</h2>
+            <h2 className="text-base font-semibold text-ink">Notifications</h2>
             <button
               type="button" onClick={markAllRead} disabled={!unread}
               className="text-sm font-semibold text-primary transition-colors hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline"
