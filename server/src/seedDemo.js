@@ -11,12 +11,17 @@ export async function seedDemo({ log = console } = {}) {
   const dayStart = new Date(start).getTime();
   const at = (dayOffset, hour, min = 0) => new Date(dayStart + dayOffset * 86400000 + (hour * 60 + min) * 60000).toISOString();
 
-  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(DEMO.email);
-  if (existing) db.prepare('DELETE FROM users WHERE id = ?').run(existing.id); // cascades to tasks/notifications
+  const existing = await db.prepare('SELECT id FROM users WHERE email = ?').get(DEMO.email);
+  if (existing) {
+    // delete the children explicitly instead of relying on ON DELETE CASCADE (foreign keys may be off on some hosts)
+    await db.prepare('DELETE FROM notifications WHERE user_id = ?').run(existing.id);
+    await db.prepare('DELETE FROM tasks WHERE user_id = ?').run(existing.id);
+    await db.prepare('DELETE FROM users WHERE id = ?').run(existing.id);
+  }
 
   const hash = await bcrypt.hash(DEMO.password, 10);
-  const uid = Number(db.prepare(`INSERT INTO users (name, email, password_hash, timezone, daily_summary_enabled)
-                                 VALUES (?,?,?,?,1)`).run(DEMO.name, DEMO.email, hash, TZ).lastInsertRowid);
+  const uid = Number((await db.prepare(`INSERT INTO users (name, email, password_hash, timezone, daily_summary_enabled)
+                                 VALUES (?,?,?,?,1)`).run(DEMO.name, DEMO.email, hash, TZ)).lastInsertRowid);
 
   // [title, description, status, priority, category, due, reminder, repeat, completed_at, deleted]
   const tasks = [
@@ -43,16 +48,16 @@ export async function seedDemo({ log = console } = {}) {
     // so the scheduler does not fire a burst of duplicates the moment the demo starts.
     const remPast = rem && rem <= nowIso ? 1 : 0;
     const overduePast = status !== 'done' && due <= nowIso ? 1 : 0;
-    ins.run(uid, title, desc, status, priority, category, due, rem, repeat, pos[status]++,
+    await ins.run(uid, title, desc, status, priority, category, due, rem, repeat, pos[status]++,
       completed || null, deleted ? nowIso : null, remPast, overduePast);
   }
 
-  const overdue = db.prepare("SELECT id, title FROM tasks WHERE user_id = ? AND title IN ('Pay electricity bill','Submit expense report')").all(uid);
+  const overdue = await db.prepare("SELECT id, title FROM tasks WHERE user_id = ? AND title IN ('Pay electricity bill','Submit expense report')").all(uid);
   for (const t of overdue) {
-    db.prepare('INSERT INTO notifications (user_id, task_id, message) VALUES (?,?,?)')
+    await db.prepare('INSERT INTO notifications (user_id, task_id, message) VALUES (?,?,?)')
       .run(uid, t.id, `Reminder: "${t.title}" is overdue.`);
   }
-  db.prepare('INSERT INTO notifications (user_id, message, is_read) VALUES (?,?,1)')
+  await db.prepare('INSERT INTO notifications (user_id, message, is_read) VALUES (?,?,1)')
     .run(uid, 'Welcome to TaskMe! Your demo workspace is ready.');
 
   log.log(`Seeded demo user ${DEMO.email} / ${DEMO.password} with ${tasks.length} tasks.`);
@@ -61,6 +66,6 @@ export async function seedDemo({ log = console } = {}) {
 
 /** For demo servers whose disk is wiped on every restart: create the demo data only if it is not there. */
 export async function seedDemoIfMissing(opts) {
-  if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(DEMO.email)) return null;
+  if (await db.prepare('SELECT 1 FROM users WHERE email = ?').get(DEMO.email)) return null;
   return seedDemo(opts);
 }

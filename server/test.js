@@ -8,7 +8,7 @@ import path from 'node:path';
 const PORT = 5055;
 const BASE = `http://localhost:${PORT}/api`;
 const DB_FILE = path.join(os.tmpdir(), `taskme-test-${Date.now()}.db`);
-const env = { ...process.env, PORT: String(PORT), DB_FILE, JWT_SECRET: 'test-secret-test-secret-123', CLIENT_URL: 'http://localhost:5173', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', DISABLE_SCHEDULER: 'true' };
+const env = { ...process.env, PORT: String(PORT), DB_FILE, JWT_SECRET: 'test-secret-test-secret-123', CLIENT_URL: 'http://localhost:5173', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', DISABLE_SCHEDULER: 'true', DEMO_ACCOUNT: 'false' }; // these tests edit the demo user's profile, which the shared-demo protection would block
 
 let pass = 0, fail = 0;
 const check = (name, ok, extra = '') => {

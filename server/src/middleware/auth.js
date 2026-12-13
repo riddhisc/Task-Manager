@@ -6,12 +6,12 @@ export function signToken(user) {
   return jwt.sign({ sub: user.id }, process.env.JWT_SECRET, { expiresIn: '7d' });
 }
 
-export function requireAuth(req, _res, next) {
+export async function requireAuth(req, _res, next) {
   const [scheme, token] = (req.headers.authorization || '').split(' ');
   if (scheme !== 'Bearer' || !token) return next(new HttpError(401, 'Authentication required'));
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.sub);
+    const user = await db.prepare('SELECT * FROM users WHERE id = ?').get(payload.sub);
     if (!user) return next(new HttpError(401, 'User no longer exists'));
     req.user = user;
     next();

@@ -7,9 +7,9 @@
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-339933?logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?logo=sqlite&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-Turso%20%2F%20node%3Asqlite-003B57?logo=sqlite&logoColor=white)
 
 </div>
 
@@ -32,7 +32,7 @@
 - [Security](#security)
 - [Testing](#testing)
 - [Deployment](#deployment)
-- [Live demo on Render](#live-demo-on-render)
+- [Deploying on Render (free, with saved accounts)](#deploying-on-render-free-with-saved-accounts)
 - [Troubleshooting](#troubleshooting)
 - [Known limitations and ideas](#known-limitations-and-ideas)
 
@@ -40,18 +40,15 @@
 
 ## Overview
 
-TaskMe is a full-stack task manager built to be run by one person on their own computer or a small server. There is nothing to install besides Node.js: the database is a single SQLite file, and email is optional. It still supports several user accounts, with every task, notification and statistic scoped to the signed-in user.
+TaskMe is a full-stack task manager built to be run by one person on their own computer or a small server. There is nothing to install besides Node.js: locally the database is a single SQLite file, in production it is a free hosted SQLite database (Turso) so accounts survive restarts, and email is optional. It still supports several user accounts, with every task, notification and statistic scoped to the signed-in user.
 
 It combines the views people actually use day to day (Today, Upcoming, Kanban, Trash), a dashboard with live charts, and a scheduler that sends reminder emails, overdue alerts and a daily summary at the right time in each user's own timezone.
 
 ## Live demo
 
-> **Demo:** <https://YOUR-APP-NAME.onrender.com> (replace with your link after deploying; see [Live demo on Render](#live-demo-on-render))
+> **App:** <https://YOUR-APP-NAME.onrender.com> (replace with your link after deploying; see [Deploying on Render](#deploying-on-render-free-with-saved-accounts))
 >
-> Log in with **demo@taskme.com** / **demo1234**. The first load after a quiet period can take up to a minute while the free server wakes up. It is a shared sandbox: the sample data resets when the server restarts, and real email is turned off.
-
-<!--
-SCREENSHOTS: add images to docs/screenshots/ and remove the comment markers around this block.
+> Anyone can create their own account on the sign-up page. Each account has its own private tasks, and everything is stored in a hosted database, so it is still there after the server sleeps, restarts or is redeployed.
 
 ## Screenshots
 
@@ -129,7 +126,7 @@ It extracts the date and time (using `chrono-node`), the priority (`high priorit
 | --- | --- |
 | Frontend | React 18, Vite, Tailwind CSS, React Router, Recharts, lucide-react, `@dnd-kit`, `chrono-node` |
 | Backend | Node.js, Express |
-| Database | SQLite via `better-sqlite3` (a single file, no server to install) |
+| Database | SQLite. Local: Node's built-in `node:sqlite` (a single file). Production: hosted SQLite on [Turso](https://turso.tech) via `@libsql/client` |
 | Auth | bcrypt password hashing, JWT (7-day expiry) |
 | Email and jobs | `nodemailer` (SMTP), `node-cron` (runs every minute inside the server) |
 | Hardening | `helmet`, `express-rate-limit`, CORS allow-list, input sanitising |
@@ -144,7 +141,7 @@ It extracts the date and time (using `chrono-node`), the priority (`high priorit
 │  store, optimistic UI    │                             │   services: email, scheduler, ...    │
 └──────────────────────────┘                             │          │                           │
                                                          │          ▼                           │
-                                                         │   SQLite file (taskme.db)            │
+                                                         │   SQLite (file locally, Turso online)│
                                                          │          ▲                           │
                                                          │   node-cron, every minute ───────────┼──▶ SMTP (Gmail)
                                                          └──────────────────────────────────────┘
@@ -159,14 +156,14 @@ It extracts the date and time (using `chrono-node`), the priority (`high priorit
 ## Getting started (Windows)
 
 ### 1. Install Node.js
-Download the **LTS** version from <https://nodejs.org> (Node 20 or newer; 22 or 24 recommended), run the installer, then open a **new** Command Prompt and check:
+Download the **LTS** version from <https://nodejs.org> (**Node 22.13 or newer**; 22 or 24 recommended), run the installer, then open a **new** Command Prompt and check:
 
 ```
 node -v
 npm -v
 ```
 
-> TaskMe uses two packages with native code (`better-sqlite3`, `bcrypt`). They ship ready-made Windows binaries for current LTS versions of Node. If you see "No prebuilt binaries found" see [Troubleshooting](#troubleshooting).
+> TaskMe uses one package with native code (`bcrypt`). It ships ready-made Windows binaries for current LTS versions of Node. If you see "No prebuilt binaries found" see [Troubleshooting](#troubleshooting).
 
 ### 2. Get the code and install
 Use a folder **outside OneDrive** (for example `C:\Projects`), because OneDrive tries to sync the thousands of files that `npm install` creates.
@@ -193,7 +190,7 @@ Paste the long random line after `JWT_SECRET=`. For email, either fill in the Gm
 npm run seed
 ```
 
-Creates `demo@taskme.com` / `demo1234` with about 12 sample tasks (overdue, due today and upcoming). Running it again resets the demo user. Do not use the demo account on a server that other people can reach.
+Creates `demo@taskme.com` / `demo1234` with about 12 sample tasks (overdue, due today and upcoming). Running it again resets the demo user. This is for trying the app on your own computer only: do not run it against a server that other people can reach.
 
 ### 5. Run it
 
@@ -255,10 +252,12 @@ All settings live in `server/.env` (copy from `server/.env.example`).
 | `SMTP_USER`, `SMTP_PASS` | Mail login (Gmail: an App Password) | |
 | `EMAIL_FROM` | "From" address | `TaskMe <you@gmail.com>` |
 | `NODE_ENV` | `production` makes a weak `JWT_SECRET` a hard error and enables proxy trust | |
-| `DB_FILE` | Path of the SQLite file | `server/taskme.db` |
+| `TURSO_DATABASE_URL` | Address of the hosted database (starts with `libsql://`). **Set this in production** so accounts and tasks are kept. When it is empty the app uses the local file below | |
+| `TURSO_AUTH_TOKEN` | Access token for that database | |
+| `DB_FILE` | Path of the local SQLite file (used only when `TURSO_DATABASE_URL` is empty) | `server/taskme.db` |
 | `TRUST_PROXY` | Number of reverse-proxy hops in front of the server | `1` in production |
 | `ALLOW_SIGNUP` | `false` turns off public sign-ups | enabled |
-| `DEMO_MODE` | `true` makes this a public showcase: the demo account is re-created on every start, real email and password changes are disabled, and each user is capped at 100 tasks | off |
+| `DEMO_MODE` | `true` makes this a single shared sandbox: the demo account is re-created on every start, real email and password changes are disabled, and each user is capped at 100 tasks. **Leave it off** for a real app with sign-ups | off |
 | `DISABLE_SCHEDULER` | `true` turns off the reminder scheduler | enabled |
 
 ## Scripts
@@ -405,29 +404,40 @@ TaskMe deploys as **one Node service**: the server serves the built web app, so 
 What the host must provide:
 
 - an **always-on** process (the scheduler runs every minute), and
-- a **persistent disk** for the SQLite file.
+- **durable storage**: either a persistent disk for the SQLite file (`DB_FILE=/data/taskme.db`), or a hosted database (`TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN`). Hosts with a throw-away disk (Render's free tier, for example) need the hosted database, otherwise every restart deletes all users.
 
-Free "sleeping" tiers and serverless platforms (Vercel, Netlify functions) do not fit that.
+Serverless platforms (Vercel, Netlify functions) do not fit the always-on requirement.
 
 | Setting | Value |
 | --- | --- |
 | Build command | `npm install && npm run build` |
 | Start command | `npm start` |
-| Persistent disk | mount it (for example at `/data`) and set `DB_FILE=/data/taskme.db` |
-| Variables | `NODE_ENV=production`, `JWT_SECRET`, `CLIENT_URL=https://<your address>`, `DB_FILE`, the `SMTP_*` and `EMAIL_FROM` values |
+| Storage | `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (or a persistent disk plus `DB_FILE`) |
+| Variables | `NODE_ENV=production`, `JWT_SECRET`, `CLIENT_URL=https://<your address>`, the storage values above, the `SMTP_*` and `EMAIL_FROM` values |
 
-After the first deploy: sign up with your own account, then set `ALLOW_SIGNUP=false` so nobody else can register. Do not run `npm run seed` on a public server.
+Sign-ups are open by default. If you want a private instance, create your own account first and then set `ALLOW_SIGNUP=false`. Do not run `npm run seed` on a public server.
 
 The [`deploy/`](deploy) folder contains `oracle-setup.sh` and `update.sh`: a script that installs Node, builds the app, runs it as a systemd service, sets up HTTPS with Caddy and adds a daily database backup on a fresh Ubuntu server (for example an Oracle Cloud "Always Free" VM). Treat it as a starting point and read it before running it.
 
 ---
 
-## Live demo on Render
+## Deploying on Render (free, with saved accounts)
 
-Goal: a public link you can put on a CV, with no card and no cost. Render's free web service fits a demo: it needs no card, but it **sleeps after 15 minutes without visitors** (waking takes up to about a minute), has 512 MB of RAM, and its **disk is wiped whenever it restarts**. `DEMO_MODE=true` is built for exactly that: on every start the server re-creates the demo account with fresh sample tasks, never sends real email, and blocks password changes.
+Render's free web service costs nothing and needs no card, but it has two properties you have to design around: it **sleeps after 15 minutes without visitors** (waking takes up to about a minute), and its **disk is wiped on every restart or deploy**. TaskMe handles both:
+
+- **Accounts and tasks live in a free hosted database (Turso)**, not on Render's disk, so nothing is lost when the server restarts.
+- **The login page does not mention sleeping.** The page quietly contacts the server in the background and retries while it wakes. An optional keep-alive ping (step 6) stops it sleeping at all.
+
+### 1. Create the free database (Turso)
+
+1. Sign up at <https://turso.tech> (GitHub login works).
+2. Create a database. Pick the location closest to your Render region.
+3. Open the database and copy its URL (it starts with `libsql://`), then create an access token for it and copy that too. Keep the token private.
+
+### 2. Create the Render service
 
 1. Push the project to GitHub.
-2. Sign up at <https://render.com> with your GitHub account (no card needed for free services).
+2. Sign up at <https://render.com> with your GitHub account.
 3. **New → Web Service**, choose your repository, then set:
 
    | Setting | Value |
@@ -446,20 +456,29 @@ Goal: a public link you can put on a CV, with no card and no cost. Render's free
    | --- | --- |
    | `NODE_VERSION` | `22` |
    | `NODE_ENV` | `production` |
-   | `DEMO_MODE` | `true` |
-   | `ALLOW_SIGNUP` | `false` |
+   | `TURSO_DATABASE_URL` | the `libsql://...` address from step 1 |
+   | `TURSO_AUTH_TOKEN` | the token from step 1 |
+   | `JWT_SECRET` | a long random string (see section 3 of Getting started). Keep it the same between deploys, or everyone is logged out |
    | `TRUST_PROXY` | `1` |
-   | `JWT_SECRET` | a long random string (see section 3 of Getting started) |
 
-5. Click **Create Web Service**. The first build takes several minutes. Your link is `https://<service-name>.onrender.com`.
-6. **Keep it awake (optional but recommended for a CV link):** create a free account at <https://uptimerobot.com> (no card), add an **HTTP(s) monitor** for `https://<service-name>.onrender.com/api/health` with a 5-minute interval. Regular visits stop Render putting the service to sleep, so recruiters do not wait a minute. One always-awake service uses about 744 of the 750 free hours in a month.
-7. Put the link and the demo login in your CV and in the Live demo block at the top of this README.
+   Do **not** set `DEMO_MODE`, and do not set `ALLOW_SIGNUP=false`: those turn the site into a single shared demo account with no sign-up.
+
+5. Click **Create Web Service**. Your link is `https://<service-name>.onrender.com`. The start-up log prints `Storage: hosted database (...)` when the database is connected.
+
+### 3. Optional: stop it sleeping
+
+Free services sleep after 15 minutes. Either:
+
+- create a free account at <https://uptimerobot.com> and add an **HTTP(s) monitor** for `https://<service-name>.onrender.com/api/health` with a 5-minute interval, or
+- use the included GitHub Action (`.github/workflows/keep-alive.yml`). It pings the server every few minutes. Set a repository variable `APP_URL` to your service address, or edit the default in the file. GitHub pauses scheduled workflows in repositories with no activity for 60 days.
+
+One always-awake service uses about 744 of Render's 750 free hours per month.
 
 Good to know:
 
-- Sample data resets after every restart or redeploy, and Render may restart free services at any time. That is expected.
-- It is a public sandbox: anyone can change the demo tasks. Real email is never sent from it, and sign-ups are closed.
-- Free-tier rules change. Check Render's pricing page if something stops working.
+- If Turso is not configured, the server still starts but prints a loud warning, because accounts would then be stored on a disk that Render erases.
+- Existing data from an older SQLite file is not moved over automatically. Sign-ups made while the app used Render's disk were already lost on each restart.
+- Free-tier rules change. Check Render's and Turso's pricing pages if something stops working.
 - The repository also contains a `render.yaml` with the same settings.
 
 ---
@@ -468,7 +487,7 @@ Good to know:
 
 **`'node' is not recognized`** — Node.js is not installed, or the window was opened before installing. Install the LTS version and open a **new** terminal.
 
-**`npm install` fails on `better-sqlite3` or `bcrypt` ("No prebuilt binaries found", node-gyp, Visual Studio errors)** — your Node version has no ready-made binary. Use the latest project files (`better-sqlite3` 12 or newer is needed for Node 24) or install the **LTS** version of Node, delete the `node_modules` folders and run `npm run install:all` again. As a last resort install "Desktop development with C++" (including the MSVC toolset) from the Visual Studio Build Tools.
+**`npm install` fails on `bcrypt` ("No prebuilt binaries found", node-gyp, Visual Studio errors)** — your Node version has no ready-made binary. Install the **LTS** version of Node, delete the `node_modules` folders and run `npm run install:all` again. As a last resort install "Desktop development with C++" (including the MSVC toolset) from the Visual Studio Build Tools.
 
 **PowerShell says scripts are disabled** — run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or use Command Prompt.
 
@@ -500,7 +519,7 @@ Good to know:
 
 Limitations:
 
-- The scheduler runs inside the single server process, and SQLite allows one writer at a time. That suits one person or a small group, not a large multi-server deployment.
+- The scheduler runs inside the single server process, and SQLite allows one writer at a time. The free Turso database is a network hop away, so each request is a little slower than the local file. That suits one person or a small group, not a large multi-server deployment.
 - There is no "forgot password" email flow and no email verification.
 - Notifications use 30-second polling rather than live push.
 - Rate limits are kept in memory and reset when the server restarts.

@@ -40,8 +40,8 @@ async function deliver(kind, row, now, send, log) {
   const k = KINDS[kind];
   const stamp = kind === 'reminder';
   const claim = stamp
-    ? db.prepare(`UPDATE tasks SET ${k.sent} = 1, reminder_sent_at = ? WHERE id = ? AND ${k.sent} = 0`).run(now.toISOString(), row.id)
-    : db.prepare(`UPDATE tasks SET ${k.sent} = 1 WHERE id = ? AND ${k.sent} = 0`).run(row.id);
+    ? await db.prepare(`UPDATE tasks SET ${k.sent} = 1, reminder_sent_at = ? WHERE id = ? AND ${k.sent} = 0`).run(now.toISOString(), row.id)
+    : await db.prepare(`UPDATE tasks SET ${k.sent} = 1 WHERE id = ? AND ${k.sent} = 0`).run(row.id);
   if (claim.changes !== 1) return 'skipped';
 
   let failure = null;
@@ -56,22 +56,22 @@ async function deliver(kind, row, now, send, log) {
   if (failure) {
     const attempts = (row[k.attempts] || 0) + 1;
     if (attempts < MAX_ATTEMPTS) {
-      db.prepare(`UPDATE tasks SET ${k.sent} = 0, ${k.attempts} = ?${stamp ? ', reminder_sent_at = NULL' : ''} WHERE id = ?`).run(attempts, row.id);
+      await db.prepare(`UPDATE tasks SET ${k.sent} = 0, ${k.attempts} = ?${stamp ? ', reminder_sent_at = NULL' : ''} WHERE id = ?`).run(attempts, row.id);
       log.warn(`[scheduler] ${kind} email for task #${row.id} failed (attempt ${attempts}/${MAX_ATTEMPTS}), will retry next cycle: ${failure.message}`);
       return 'retry';
     }
-    db.prepare(`UPDATE tasks SET ${k.attempts} = ? WHERE id = ?`).run(attempts, row.id);
+    await db.prepare(`UPDATE tasks SET ${k.attempts} = ? WHERE id = ?`).run(attempts, row.id);
     log.error(`[scheduler] ${kind} email for task #${row.id} failed ${MAX_ATTEMPTS} times, giving up (in-app notification still created): ${failure.message}`);
   }
 
-  createNotification(row.user_id, row.id, k.message(row, row.user_tz));
+  await createNotification(row.user_id, row.id, k.message(row, row.user_tz));
   log.log(`[scheduler] ${kind} handled for task #${row.id} "${row.title}" -> ${row.user_email_on ? (failure ? 'email failed, in-app only' : 'email + in-app') : 'in-app only (email reminders are off)'}`);
   return failure ? 'gave_up' : 'sent';
 }
 
 export async function runReminderCycle({ now: nowIn = new Date(), send = sendEmail, log = console } = {}) {
   const now = new Date(nowIn); // accepts a Date, ISO string or timestamp
-  const rows = db.prepare(`
+  const rows = await db.prepare(`
     SELECT ${JOIN_COLS} FROM tasks t JOIN users u ON u.id = t.user_id
     WHERE t.reminder_at IS NOT NULL AND t.reminder_at <= ? AND t.reminder_at >= ?
       AND t.reminder_sent = 0 AND t.reminder_attempts < ? AND t.status != 'done' AND t.deleted_at IS NULL
@@ -90,7 +90,7 @@ export async function runReminderCycle({ now: nowIn = new Date(), send = sendEma
 
 export async function runOverdueCycle({ now: nowIn = new Date(), send = sendEmail, log = console } = {}) {
   const now = new Date(nowIn); // accepts a Date, ISO string or timestamp
-  const rows = db.prepare(`
+  const rows = await db.prepare(`
     SELECT ${JOIN_COLS} FROM tasks t JOIN users u ON u.id = t.user_id
     WHERE t.due_at IS NOT NULL AND t.due_at <= ? AND t.due_at >= ?
       AND t.overdue_sent = 0 AND t.overdue_attempts < ? AND t.status != 'done' AND t.deleted_at IS NULL
@@ -109,9 +109,9 @@ export async function runOverdueCycle({ now: nowIn = new Date(), send = sendEmai
   return out;
 }
 
-function summaryTasks(user, now) {
+async function summaryTasks(user, now) {
   const { start, end } = dayBounds(user.timezone, now);
-  const rows = db.prepare(`
+  const rows = await db.prepare(`
     SELECT * FROM tasks WHERE user_id = ? AND deleted_at IS NULL AND status != 'done'
       AND due_at IS NOT NULL AND due_at < ? AND due_at >= ? ORDER BY due_at`)
     .all(user.id, end, new Date(now - SUMMARY_OVERDUE_DAYS * DAY).toISOString());
@@ -121,7 +121,7 @@ function summaryTasks(user, now) {
 /** Sends each user's daily summary at THEIR chosen time in THEIR timezone, at most once per local day. */
 export async function runSummaryCycle({ now: nowIn = new Date(), send = sendEmail, log = console } = {}) {
   const now = new Date(nowIn); // accepts a Date, ISO string or timestamp
-  const users = db.prepare('SELECT * FROM users WHERE daily_summary_enabled = 1').all();
+  const users = await db.prepare('SELECT * FROM users WHERE daily_summary_enabled = 1').all();
   const out = { sent: 0, skipped_empty: 0, retry: 0, gave_up: 0 };
   for (const u of users) {
     try {
@@ -134,21 +134,21 @@ export async function runSummaryCycle({ now: nowIn = new Date(), send = sendEmai
       const failedToday = u.summary_attempt_day === today ? u.summary_attempts : 0;
       if (failedToday >= MAX_ATTEMPTS) continue;
 
-      const claim = db.prepare('UPDATE users SET last_summary_date = ? WHERE id = ? AND (last_summary_date IS NULL OR last_summary_date != ?)')
+      const claim = await db.prepare('UPDATE users SET last_summary_date = ? WHERE id = ? AND (last_summary_date IS NULL OR last_summary_date != ?)')
         .run(today, u.id, today);
       if (claim.changes !== 1) continue;
 
-      const { overdue, today: dueToday } = summaryTasks(u, now);
+      const { overdue, today: dueToday } = await summaryTasks(u, now);
       if (!overdue.length && !dueToday.length) { out.skipped_empty++; log.log(`[scheduler] summary skipped for ${u.email}: nothing due today`); continue; }
 
       try {
         await send({ to: u.email, ...summaryEmail({ user: u, overdue, today: dueToday, now, appUrl: appUrl() }) });
-        db.prepare('UPDATE users SET summary_attempts = 0 WHERE id = ?').run(u.id);
+        await db.prepare('UPDATE users SET summary_attempts = 0 WHERE id = ?').run(u.id);
         out.sent++;
         log.log(`[scheduler] daily summary sent to ${u.email} (${dueToday.length} today, ${overdue.length} overdue)`);
       } catch (e) {
         const attempts = failedToday + 1;
-        db.prepare('UPDATE users SET last_summary_date = ?, summary_attempts = ?, summary_attempt_day = ? WHERE id = ?')
+        await db.prepare('UPDATE users SET last_summary_date = ?, summary_attempts = ?, summary_attempt_day = ? WHERE id = ?')
           .run(attempts < MAX_ATTEMPTS ? u.last_summary_date : today, attempts, today, u.id);
         if (attempts < MAX_ATTEMPTS) { out.retry++; log.warn(`[scheduler] summary email to ${u.email} failed (attempt ${attempts}/${MAX_ATTEMPTS}), will retry: ${e.message}`); }
         else { out.gave_up++; log.error(`[scheduler] summary email to ${u.email} failed ${MAX_ATTEMPTS} times, giving up for today: ${e.message}`); }

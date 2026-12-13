@@ -7,16 +7,19 @@ import { HttpError, str, oneOf, bool01, THEMES, TIME_RE } from '../utils/validat
 import { isValidTimezone } from '../utils/time.js';
 import { appUrl, describeEmailError, isEmailConfigured, NOT_CONFIGURED_MESSAGE, sendEmail } from '../services/email.js';
 import { testEmail } from '../services/emailTemplates.js';
-import { isDemo } from '../utils/demo.js';
+import { isDemo, isDemoUser } from '../utils/demo.js';
 
 const router = Router();
 router.use(requireAuth);
 
 router.get('/profile', (req, res) => res.json({ user: publicUser(req.user) }));
 
-router.put('/profile', (req, res, next) => {
+router.put('/profile', async (req, res, next) => {
   try {
     const b = req.body || {};
+    if (isDemoUser(req.user) && Object.keys(b).some((k) => k !== 'theme')) {
+      throw new HttpError(403, 'The shared demo account cannot be edited. Create your own account to change your profile.');
+    }
     const f = {};
     if (b.name !== undefined) f.name = str(b.name, 'name', { required: true, min: 2, max: 80 });
     if (b.timezone !== undefined) {
@@ -34,16 +37,16 @@ router.put('/profile', (req, res, next) => {
     }
     const cols = Object.keys(f);
     if (!cols.length) throw new HttpError(400, 'No valid fields to update');
-    db.prepare(`UPDATE users SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+    await db.prepare(`UPDATE users SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
       .run(...cols.map((c) => f[c]), req.user.id);
-    res.json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)) });
+    res.json({ user: publicUser(await db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)) });
   } catch (e) { next(e); }
 });
 
 // Change password. A wrong current password is a 400 (not 401) so the client does not treat it as an expired session.
 router.put('/password', async (req, res, next) => {
   try {
-    if (isDemo()) throw new HttpError(403, 'Password changes are disabled in the demo.');
+    if (isDemo() || isDemoUser(req.user)) throw new HttpError(403, 'Password changes are disabled for the shared demo account.');
     const b = req.body || {};
     const current = str(b.current_password, 'current_password', { required: true, max: 100 });
     const next_ = str(b.new_password, 'new_password', { required: true, min: 6, max: 100 });
@@ -51,7 +54,7 @@ router.put('/password', async (req, res, next) => {
       throw new HttpError(400, 'Current password is incorrect');
     }
     if (current === next_) throw new HttpError(400, 'New password must be different from the current password');
-    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await bcrypt.hash(next_, 10), req.user.id);
+    await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await bcrypt.hash(next_, 10), req.user.id);
     res.json({ message: 'Password updated' });
   } catch (e) { next(e); }
 });

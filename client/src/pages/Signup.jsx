@@ -75,7 +75,7 @@ export default function Signup() {
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         {loaded && !allowSignup && (
           <p role="status" data-testid="signup-closed" className="rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm font-medium text-ink">
-            Sign-ups are turned off on this server. Use the demo account from the <Link to="/login" className="font-bold text-primary hover:underline">log in page</Link>.
+            Sign-ups are turned off on this server. If you already have an account, <Link to="/login" className="font-bold text-primary hover:underline">log in here</Link>.
           </p>
         )}
         {serverError && (

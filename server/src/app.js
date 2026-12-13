@@ -6,7 +6,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { sanitizeInput } from './utils/security.js';
-import { isDemo } from './utils/demo.js';
+import { isDemo, isDemoAccountEnabled } from './utils/demo.js';
 import { CLIENT_URL } from './config.js';
 import authRoutes from './routes/auth.js';
 import taskRoutes from './routes/tasks.js';
@@ -48,7 +48,7 @@ app.use('/api', limit(1000, 15 * 60 * 1000, 'Too many requests. Please slow down
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 // Public: lets the login page and the banner know whether this is the demo site and whether sign-ups are open.
-app.get('/api/config', (_req, res) => res.json({ demo: isDemo(), allowSignup: process.env.ALLOW_SIGNUP !== 'false' }));
+app.get('/api/config', (_req, res) => res.json({ demo: isDemo(), demoAccount: isDemoAccountEnabled(), allowSignup: process.env.ALLOW_SIGNUP !== 'false' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/stats', statsRoutes);

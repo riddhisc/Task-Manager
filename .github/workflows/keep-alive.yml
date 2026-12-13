@@ -1,0 +1,16 @@
+# Pings the server every few minutes so Render's free tier does not put it to sleep (it sleeps after 15 idle minutes).
+# Set a repository variable APP_URL (Settings > Secrets and variables > Actions > Variables) to your service address,
+# for example https://my-taskme.onrender.com, or edit the fallback below. Optional: UptimeRobot does the same job.
+name: Keep server awake
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/health
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: curl -fsS --retry 3 --retry-delay 10 --max-time 90 "${APP_URL:-https://task-manager-0auj.onrender.com}/api/health"

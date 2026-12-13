@@ -1,8 +1,11 @@
 # Optional "Blueprint" for Render (render.com). Creating the service by hand in the dashboard works just as well:
-# see "Live demo on Render" in README.md. This file only records the same settings.
+# see "Deploying on Render" in README.md. This file only records the same settings.
+#
+# IMPORTANT: Render's free disk is wiped on every restart/deploy, so accounts and tasks are stored in a free hosted
+# database (Turso) instead. Create it first (README, step 1) and paste its address and token in the Render dashboard.
 services:
   - type: web
-    name: taskme-demo
+    name: taskme
     runtime: node
     plan: free
     region: singapore
@@ -14,11 +17,13 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
-      - key: DEMO_MODE
-        value: "true"
       - key: ALLOW_SIGNUP
-        value: "false"
+        value: "true"
       - key: TRUST_PROXY
         value: "1"
       - key: JWT_SECRET
         generateValue: true
+      - key: TURSO_DATABASE_URL
+        sync: false   # you are asked for this when the blueprint is created (libsql://...)
+      - key: TURSO_AUTH_TOKEN
+        sync: false

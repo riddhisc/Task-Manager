@@ -25,13 +25,19 @@ router.post('/signup', async (req, res, next) => {
       timezone = str(b.timezone, 'timezone', { required: true });
       if (!isValidTimezone(timezone)) throw new HttpError(400, 'timezone is not a valid IANA timezone');
     }
-    if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) {
-      throw new HttpError(409, 'An account with this email already exists');
-    }
+    const taken = new HttpError(409, 'An account with this email already exists');
+    if (await db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) throw taken;
     const hash = await bcrypt.hash(password, 10);
-    const info = db.prepare('INSERT INTO users (name, email, password_hash, timezone) VALUES (?,?,?,?)')
-      .run(name, email, hash, timezone);
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
+    let info;
+    try {
+      info = await db.prepare('INSERT INTO users (name, email, password_hash, timezone) VALUES (?,?,?,?)')
+        .run(name, email, hash, timezone);
+    } catch (e) {
+      // two sign-ups with the same email at the same moment: the database's UNIQUE rule is the final referee
+      if (/UNIQUE|constraint/i.test(String(e.message))) throw taken;
+      throw e;
+    }
+    const user = await db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
     res.status(201).json({ token: signToken(user), user: publicUser(user) });
   } catch (e) { next(e); }
 });
@@ -41,7 +47,7 @@ router.post('/login', async (req, res, next) => {
     const b = req.body || {};
     const email = str(b.email, 'email', { required: true }).toLowerCase();
     const password = str(b.password, 'password', { required: true, max: 100 });
-    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     const ok = user && await bcrypt.compare(password, user.password_hash);
     if (!ok) throw new HttpError(401, 'Invalid email or password');
     res.json({ token: signToken(user), user: publicUser(user) });
