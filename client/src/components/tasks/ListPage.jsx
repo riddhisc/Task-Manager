@@ -22,7 +22,7 @@ export default function ListPage({
   const { search } = useOutletContext();
   const q = useDebounced(search, 250);
   const now = useNow();
-  const { loading, error, reload, tz, categories, openCreate, openEdit, setStatus, trashTask } = useTasks();
+  const { loading, error, reload, tz, openCreate, openEdit, setStatus, trashTask } = useTasks();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [sort, setSort] = useState(defaultSort);
 
@@ -91,7 +91,7 @@ export default function ListPage({
       {notice}
       {quickAdd && <QuickAdd defaultDueToday={quickAddToday} />}
       {!loading && !error && baseHasAny && (
-        <FilterBar filters={filters} onChange={setFilters} categories={categories} showStatus={showStatusFilter} extra={sortControl} />
+        <FilterBar filters={filters} onChange={setFilters} showStatus={showStatusFilter} extra={sortControl} />
       )}
       {body}
     </div>

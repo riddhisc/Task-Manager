@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
+import SectionTabs from './SectionTabs.jsx';
 import { TaskProvider } from '../../context/TaskContext.jsx';
 import ErrorBoundary from '../ErrorBoundary.jsx';
 import { useAppConfig } from '../../context/ConfigContext.jsx';
@@ -12,6 +13,7 @@ export default function AppLayout() {
   const [search, setSearch] = useState('');
   const { pathname } = useLocation();
   const { demo } = useAppConfig();
+  const showSections = !['/trash', '/settings', '/notifications'].includes(pathname);
 
   // close the mobile drawer on navigation
   useEffect(() => { setDrawerOpen(false); }, [pathname]);
@@ -38,6 +40,7 @@ export default function AppLayout() {
         <Topbar onMenu={() => setDrawerOpen(true)} search={search} setSearch={setSearch} />
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl p-4 !outline-none sm:p-6 lg:p-8">
           <div key={pathname} className="animate-fade-in">
+            {showSections && <SectionTabs />}
             <ErrorBoundary key={pathname} compact>
               <Outlet context={{ search, setSearch }} />
             </ErrorBoundary>

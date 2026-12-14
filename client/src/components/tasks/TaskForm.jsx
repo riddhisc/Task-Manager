@@ -1,18 +1,18 @@
 import { useState } from 'react';
-import { Tag } from 'lucide-react';
 import { Button, Input, Modal, Select, Textarea } from '../ui/index.js';
 import { addMinutesISO, fromInputValue, toInputValue } from '../../lib/time.js';
 import { PRIORITY_OPTIONS, REMINDER_PRESETS, REPEAT_OPTIONS, STATUS_OPTIONS } from '../../lib/taskUtils.js';
 import { cn } from '../../lib/cn.js';
+import { SECTIONS, sectionIdOfText, sectionLabel, sectionOf } from '../../lib/sections.js';
 
-function initialValues(task, defaults, tz) {
+function initialValues(task, defaults, tz, defaultSection) {
   const s = task || defaults || {};
   return {
     title: s.title || '',
     description: s.description || '',
     status: s.status || 'todo',
     priority: s.priority || 'medium',
-    category: s.category || '',
+    section: task ? sectionOf(task) : defaults?.category ? sectionIdOfText(defaults.category) : defaultSection,
     due: toInputValue(s.due_at, tz),
     reminder: toInputValue(s.reminder_at, tz),
     repeat: s.repeat || 'none',
@@ -27,9 +27,9 @@ function detectPreset(task, tz) {
 
 const sameInstant = (a, b) => (a ? new Date(a).getTime() : null) === (b ? new Date(b).getTime() : null);
 
-export default function TaskForm({ open, task, defaults, categories, tz, saving, onSave, onClose }) {
+export default function TaskForm({ open, task, defaults, defaultSection = 'personal', tz, saving, onSave, onClose }) {
   const editing = !!task;
-  const [v, setV] = useState(() => initialValues(task, defaults, tz));
+  const [v, setV] = useState(() => initialValues(task, defaults, tz, defaultSection));
   const [preset, setPreset] = useState(() => detectPreset(task, tz));
   const [errors, setErrors] = useState({});
 
@@ -65,16 +65,11 @@ export default function TaskForm({ open, task, defaults, categories, tz, saving,
 
   const clearReminder = () => { setPreset(null); setV((x) => ({ ...x, reminder: '' })); };
 
-  const suggestions = categories
-    .filter((c) => c.toLowerCase() !== v.category.trim().toLowerCase() && c.toLowerCase().includes(v.category.trim().toLowerCase()))
-    .slice(0, 8);
-
   const validate = () => {
     const er = {};
     if (!v.title.trim()) er.title = 'Give your task a title';
     else if (v.title.trim().length > 200) er.title = 'Title must be 200 characters or fewer';
     if (v.description.length > 2000) er.description = 'Description must be 2000 characters or fewer';
-    if (v.category.trim().length > 50) er.category = 'Category must be 50 characters or fewer';
     if (v.repeat !== 'none' && !v.due) er.due = 'Repeating tasks need a due date';
     const dueIso = fromInputValue(v.due, tz);
     const remIso = fromInputValue(v.reminder, tz);
@@ -93,7 +88,7 @@ export default function TaskForm({ open, task, defaults, categories, tz, saving,
       description: v.description.trim() || null,
       status: v.status,
       priority: v.priority,
-      category: v.category.trim() || null,
+      category: sectionLabel(v.section),
       due_at: dueIso,
       reminder_at: remIso,
       repeat: v.repeat,
@@ -106,7 +101,8 @@ export default function TaskForm({ open, task, defaults, categories, tz, saving,
       if (full[k] !== task[k]) diff[k] = full[k];
     }
     if ((full.description || null) !== (task.description || null)) diff.description = full.description;
-    if ((full.category || null) !== (task.category || null)) diff.category = full.category;
+    // keep an older free-text category (e.g. "Health") untouched unless the section is actually changed
+    if (v.section !== sectionOf(task)) diff.category = full.category;
     if (!sameInstant(full.due_at, task.due_at)) diff.due_at = full.due_at;
     if (!sameInstant(full.reminder_at, task.reminder_at)) diff.reminder_at = full.reminder_at;
     if (!Object.keys(diff).length) return onClose();
@@ -137,20 +133,24 @@ export default function TaskForm({ open, task, defaults, categories, tz, saving,
         </div>
 
         <div>
-          <Input label="Category" icon={Tag} placeholder="e.g. Work, Health, Finance" value={v.category} onChange={set('category')} error={errors.category} />
-          {suggestions.length > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-muted">Suggestions:</span>
-              {suggestions.map((c) => (
+          <span id="section-label" className="mb-1.5 block text-sm font-semibold text-ink">Section</span>
+          <div role="radiogroup" aria-labelledby="section-label" className="grid grid-cols-3 gap-2">
+            {SECTIONS.map(({ id, label, icon: Icon, dot }) => {
+              const on = v.section === id;
+              return (
                 <button
-                  key={c} type="button" onClick={() => setV((x) => ({ ...x, category: c }))}
-                  className="rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink transition-colors hover:border-primary hover:text-primary"
+                  key={id} type="button" role="radio" aria-checked={on} onClick={() => setV((x) => ({ ...x, section: id }))}
+                  className={cn(
+                    'flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all',
+                    on ? 'border-ink bg-ink text-app' : 'border-line bg-surface text-ink hover:border-primary',
+                  )}
                 >
-                  {c}
+                  <span aria-hidden className={cn('h-2 w-2 rounded-full', dot)} />
+                  <Icon aria-hidden className="hidden h-4 w-4 sm:block" /> {label}
                 </button>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

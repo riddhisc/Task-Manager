@@ -16,7 +16,7 @@ import { formatLongDate, greetingFor, weekdayOfKey } from '../lib/time.js';
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { tasks, loading: tasksLoading, tz, setStatus, openEdit, openCreate } = useTasks();
+  const { tasks, section, loading: tasksLoading, tz, setStatus, openEdit, openCreate } = useTasks();
   const now = useNow(60000);
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
@@ -24,10 +24,10 @@ export default function Dashboard() {
 
   const loadStats = useCallback(async (silent = false) => {
     if (!silent) { setLoading(true); setError(''); }
-    try { setStats(await api.get('/stats')); setError(''); }
+    try { setStats(await api.get(section === 'all' ? '/stats' : `/stats?section=${section}`)); setError(''); }
     catch (e) { if (!silent) setError(e.message); }
     finally { setLoading(false); }
-  }, []);
+  }, [section]);
 
   useEffect(() => { loadStats(); }, [loadStats]);
 

@@ -1,10 +1,12 @@
 import { memo, useCallback, useRef, useState } from 'react';
-import { Check, CheckCircle2, Circle, Clock, Loader, MoreVertical, Pencil, Repeat, Tag, Trash2 } from 'lucide-react';
+import { Check, CheckCircle2, Circle, Clock, Loader, MoreVertical, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { PriorityBadge, StatusBadge } from '../ui/index.js';
 import { completedLabel, dueLabel, REPEAT_LABEL, STATUS_LABEL } from '../../lib/taskUtils.js';
 import { useClickOutside } from '../../lib/useClickOutside.js';
 import { useMenuKeys } from '../../lib/useMenuKeys.js';
 import { cn } from '../../lib/cn.js';
+import { useCurrentSection } from '../../context/TaskContext.jsx';
+import { SECTION_BY_ID, sectionOf } from '../../lib/sections.js';
 
 const STATUS_ICON = { todo: Circle, in_progress: Loader, done: CheckCircle2 };
 const TONE_CLASS = {
@@ -61,6 +63,7 @@ function ActionsMenu({ task, onEdit, onStatus, onDelete, onOpenChange }) {
 
 function TaskCard({ task, tz, now, onToggle, onEdit, onStatus, onDelete, variant = 'row', hideStatus = false, handle = null, className }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const currentSection = useCurrentSection();
   const done = task.status === 'done';
   const due = dueLabel(task, tz, now);
   const overdue = due?.tone === 'overdue';
@@ -107,9 +110,10 @@ function TaskCard({ task, tz, now, onToggle, onEdit, onStatus, onDelete, variant
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <PriorityBadge priority={task.priority} />
             {!hideStatus && <StatusBadge status={task.status} />}
-            {task.category && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-2 px-2 py-0.5 text-xs font-medium text-muted">
-                <Tag aria-hidden className="h-3 w-3" /> {task.category}
+            {currentSection === 'all' && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+                <span aria-hidden className={cn('h-2 w-2 rounded-full', SECTION_BY_ID[sectionOf(task)].dot)} />
+                {SECTION_BY_ID[sectionOf(task)].label}
               </span>
             )}
             {task.repeat !== 'none' && (

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { CalendarClock, CornerDownLeft, Repeat, Plus, SlidersHorizontal, Tag } from 'lucide-react';
+import { sectionIdOfText, sectionLabel } from '../../lib/sections.js';
 import { Badge, Button, PriorityBadge } from '../ui/index.js';
 import { useTasks } from '../../context/TaskContext.jsx';
 import { eveningToday, parseQuickAdd } from '../../lib/quickAdd.js';
@@ -7,7 +8,7 @@ import { formatShortDate, formatTime, formatWeekday } from '../../lib/time.js';
 import { REPEAT_LABEL } from '../../lib/taskUtils.js';
 
 export default function QuickAdd({ defaultDueToday = false }) {
-  const { saveTask, openCreate, tz } = useTasks();
+  const { saveTask, openCreate, tz, section } = useTasks();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
@@ -18,6 +19,8 @@ export default function QuickAdd({ defaultDueToday = false }) {
     return d;
   }, [text, tz, defaultDueToday]);
 
+  // A #tag such as #work or #bills picks the section; otherwise the section you are viewing (Personal when viewing All).
+  const sectionName = sectionLabel(draft.category ? sectionIdOfText(draft.category) : section === 'all' ? 'personal' : section);
   const tooLong = draft.title.length > 200;
   const canSubmit = !!draft.title && !tooLong && !busy;
 
@@ -28,7 +31,7 @@ export default function QuickAdd({ defaultDueToday = false }) {
     const saved = await saveTask({
       title: draft.title,
       priority: draft.priority || 'medium',
-      category: draft.category,
+      category: sectionName,
       due_at: draft.due_at,
       repeat: draft.repeat,
     });
@@ -63,7 +66,7 @@ export default function QuickAdd({ defaultDueToday = false }) {
           <Button
             type="button" variant="secondary" size="icon" className="h-12 w-12 shrink-0"
             aria-label="Add with more details" title="Add with more details"
-            onClick={() => openCreate({ title: draft.title || text.trim(), priority: draft.priority, category: draft.category, due_at: draft.due_at, repeat: draft.repeat })}
+            onClick={() => openCreate({ title: draft.title || text.trim(), priority: draft.priority, category: sectionName, due_at: draft.due_at, repeat: draft.repeat })}
           >
             <SlidersHorizontal className="h-5 w-5" />
           </Button>
@@ -85,7 +88,7 @@ export default function QuickAdd({ defaultDueToday = false }) {
             </Badge>
           )}
           {draft.priority && <PriorityBadge priority={draft.priority} />}
-          {draft.category && <Badge tone="primary"><Tag aria-hidden className="h-3 w-3" /> {draft.category}</Badge>}
+          {draft.category && <Badge tone="primary"><Tag aria-hidden className="h-3 w-3" /> {sectionName}</Badge>}
           {draft.repeat !== 'none' && <Badge tone="neutral"><Repeat aria-hidden className="h-3 w-3" /> {REPEAT_LABEL[draft.repeat]}</Badge>}
           {tooLong && <span className="text-sm font-semibold text-danger">Title is too long (200 max)</span>}
           {canSubmit && (

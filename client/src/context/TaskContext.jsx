@@ -3,10 +3,19 @@ import { api } from '../lib/api.js';
 import { useAuth } from './AuthContext.jsx';
 import { useToast } from './ToastContext.jsx';
 import { useConfirm } from './ConfirmContext.jsx';
-import { applyMove, categoriesOf, dueLabel, STATUS_LABEL } from '../lib/taskUtils.js';
+import { applyMove, byPosition, dueLabel, STATUS_LABEL } from '../lib/taskUtils.js';
+import { SECTION_IDS, sectionOf } from '../lib/sections.js';
 import TaskForm from '../components/tasks/TaskForm.jsx';
 
 const TaskContext = createContext(null);
+// The current section on its own, so task cards re-render only when the section changes (not on every task update).
+const SectionContext = createContext('all');
+export const useCurrentSection = () => useContext(SectionContext);
+
+const SECTION_KEY = 'taskme.section';
+const readSavedSection = () => {
+  try { const v = localStorage.getItem(SECTION_KEY); return v === 'all' || SECTION_IDS.includes(v) ? v : 'all'; } catch { return 'all'; }
+};
 
 // One in-memory copy of the user's tasks. Every page derives its view from it, so a change made anywhere
 // (checkbox, drag, edit form) shows up everywhere instantly. The server stays the source of truth: after
@@ -17,7 +26,14 @@ export function TaskProvider({ children }) {
   const confirm = useConfirm();
   const tz = user?.timezone || 'Asia/Kolkata';
 
-  const [tasks, setTasks] = useState([]);
+  const [allTasks, setTasks] = useState([]);
+  const [section, setSectionState] = useState(readSavedSection);
+  const allRef = useRef(allTasks);
+  allRef.current = allTasks;
+  const setSection = useCallback((id) => {
+    setSectionState(id);
+    try { localStorage.setItem(SECTION_KEY, id); } catch { /* private mode: the choice just is not remembered */ }
+  }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [trash, setTrash] = useState([]);
@@ -102,7 +118,15 @@ export function TaskProvider({ children }) {
   }, [toast, reload, tz]);
 
   // ----- Kanban drop : optimistic -----
-  const moveTask = useCallback(async (task, status, index) => {
+  const moveTask = useCallback(async (task, status, visibleIndex) => {
+    // The board shows one section at a time, so the drop position counts only the visible cards. Translate it to a
+    // position among all of the column's tasks (the server numbers the whole column).
+    let index = visibleIndex;
+    if (section !== 'all') {
+      const col = allRef.current.filter((t) => t.status === status && t.id !== task.id).sort(byPosition);
+      const anchor = col.filter((t) => sectionOf(t) === section)[visibleIndex];
+      index = anchor ? col.indexOf(anchor) : col.length;
+    }
     setTasks((ts) => applyMove(ts, task.id, status, index));
     try {
       const d = await api.patch(`/tasks/${task.id}/reorder`, { position: index, status });
@@ -113,7 +137,7 @@ export function TaskProvider({ children }) {
       reload({ silent: true });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toast, reload, tz]);
+  }, [toast, reload, tz, section]);
 
   // ----- trash -----
   const trashTask = useCallback(async (task) => {
@@ -194,29 +218,37 @@ export function TaskProvider({ children }) {
     if (saved) closeForm();
   }, [saveTask, form.task, closeForm]);
 
-  const categories = useMemo(() => categoriesOf(tasks), [tasks]);
+  // Every page reads `tasks`, so choosing a section narrows all of them at once. `allTasks` is the full list.
+  const tasks = useMemo(() => (section === 'all' ? allTasks : allTasks.filter((t) => sectionOf(t) === section)), [allTasks, section]);
+  const sectionCounts = useMemo(() => {
+    const c = { all: 0, work: 0, finance: 0, personal: 0 };
+    for (const t of allTasks) if (t.status !== 'done') { c.all++; c[sectionOf(t)]++; }
+    return c;
+  }, [allTasks]);
 
   const value = useMemo(() => ({
-    tasks, loading, error, reload, trash, trashLoading, loadTrash, categories, tz,
+    tasks, allTasks, section, setSection, sectionCounts, loading, error, reload, trash, trashLoading, loadTrash, tz,
     saveTask, setStatus, moveTask, trashTask, restoreTask, deletePermanently, emptyTrash,
     openCreate, openEdit,
-  }), [tasks, loading, error, reload, trash, trashLoading, loadTrash, categories, tz,
+  }), [tasks, allTasks, section, setSection, sectionCounts, loading, error, reload, trash, trashLoading, loadTrash, tz,
     saveTask, setStatus, moveTask, trashTask, restoreTask, deletePermanently, emptyTrash, openCreate, openEdit]);
 
   return (
     <TaskContext.Provider value={value}>
+     <SectionContext.Provider value={section}>
       {children}
       <TaskForm
         key={form.key}
         open={form.open}
         task={form.task}
         defaults={form.defaults}
-        categories={categories}
+        defaultSection={section === 'all' ? 'personal' : section}
         tz={tz}
         saving={saving}
         onSave={onSave}
         onClose={closeForm}
       />
+     </SectionContext.Provider>
     </TaskContext.Provider>
   );
 }

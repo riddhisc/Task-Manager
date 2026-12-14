@@ -90,7 +90,7 @@ export default function Kanban() {
   const { search } = useOutletContext();
   const q = useDebounced(search, 250);
   const now = useNow();
-  const { tasks, loading, error, reload, tz, categories, openCreate, openEdit, setStatus, trashTask, moveTask } = useTasks();
+  const { tasks, loading, error, reload, tz, openCreate, openEdit, setStatus, trashTask, moveTask } = useTasks();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [dragCols, setDragCols] = useState(null); // live column layout while dragging (arrays of string ids)
   const [activeId, setActiveId] = useState(null);
@@ -208,7 +208,7 @@ export default function Kanban() {
     <div className="space-y-6">
       <PageHeader item={ITEM} onNew={onNew} />
       {!loading && !error && tasks.length > 0 && (
-        <FilterBar filters={filters} onChange={setFilters} categories={categories} showDates={false} />
+        <FilterBar filters={filters} onChange={setFilters} showDates={false} />
       )}
       {body}
     </div>
